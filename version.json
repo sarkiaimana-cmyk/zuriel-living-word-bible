@@ -1,6 +1,6 @@
 {
-  "version": "2.10.13",
-  "displayVersion": "2.10.13",
-  "releaseNotes": "Zuriel 2.10.13: restores the Open Book Studio’s selected photographic wallpapers and page finishes while keeping text readable; preserves the compact Scripture-first reader and mobile search layout. Existing offline KJV and personal records are preserved. Additional translation downloads remain limited to publisher-authorised offline storage.",
+  "version": "2.10.14",
+  "displayVersion": "2.10.14",
+  "releaseNotes": "Zuriel 2.10.14: improves Open Book image sharing on browsers that block delayed share-sheet launches by saving the generated PNG to Downloads instead. Preserves the selected wallpapers, page finishes, compact Scripture-first reader and mobile search layout. Existing offline KJV and personal records are preserved. Additional translation downloads remain limited to publisher-authorised offline storage.",
   "translationApiBase": "https://zuriel-bible-translations.zuriel-living-word-bible.workers.dev"
 }
