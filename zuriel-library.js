@@ -775,6 +775,15 @@
               background:linear-gradient(90deg,#e7ddc7 0%,#fffdf5 3%,#fffdf7 47%,#d6cbb5 49.5%,#b7aa91 50%,#fffdf7 52%,#fffdf5 97%,#e7ddc7 100%);
               box-shadow:0 4px 0 #c5b99f,0 8px 0 #a99c82,0 13px 18px #0006;
             }
+            /* Match the dark navy page finish used by the PNG renderer. White
+               page text must sit on navy paper, never on the default ivory spread. */
+            #zurielGloryStudio[data-finish="navy"] #zurielGloryPreview .zgs-book-spread {
+              background:linear-gradient(90deg,#172b49 0%,#203b60 3%,#203b60 47%,#122541 49.5%,#0e1e35 50%,#203b60 52%,#203b60 97%,#172b49 100%);
+              border:1px solid #d7b96d;
+            }
+            #zurielGloryStudio[data-finish="navy"] #zurielGloryPreview .zgs-left-page {
+              border-right-color:#d7b96d88;
+            }
             #zurielGloryPreview .zgs-page {
               position:relative;min-width:0;min-height:260px;padding:18px 15px;
               background:transparent;border:0;border-radius:0;box-shadow:none;overflow:hidden;
