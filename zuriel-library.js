@@ -1275,8 +1275,22 @@
               const saved = await window.ZurielMedia.saveImage({dataUrl:dataUrl,fileName:fileName});
               status.textContent = "Saved to your phone's Gallery in the \"" + saved.albumName + "\" album.";
             } else if (exportButton.id === "zgsShareImage" && navigator.canShare && navigator.canShare({files:[file]}) && navigator.share) {
-              await navigator.share({files:[file],title:"Glory Verse Affirmation"});
-              status.textContent = "Your open-book image has been shared.";
+              try {
+                await navigator.share({files:[file],title:"Glory Verse Affirmation"});
+                status.textContent = "Your open-book image has been shared.";
+              } catch (shareError) {
+                // A Home shortcut may prepare the image asynchronously before
+                // invoking this renderer, which can outlive browser share
+                // activation. Preserve the image instead of leaving the user
+                // with a failed share and no file.
+                if (shareError && shareError.name === "AbortError") throw shareError;
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url; link.download = fileName; link.style.display = "none";
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url),30000);
+                status.textContent = "Browser sharing could not be opened, so your open-book PNG was saved to Downloads.";
+              }
             } else {
               const url = URL.createObjectURL(blob);
               const link = document.createElement("a");
