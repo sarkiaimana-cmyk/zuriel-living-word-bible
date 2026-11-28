@@ -378,17 +378,13 @@
       #zurielHomeDashboard .zob-page { min-height:0 !important; padding:13px 8px !important; }
     }
 
-    /* Keep the two-page open-book artwork, but make every word high-contrast. */
-    #zurielGloryPreview { background:#fff !important; color:#202a35 !important; border:1px solid #dfe4e9 !important; box-shadow:none !important; }
-    #zurielGloryPreview :is(.zgs-left-page,.zgs-right-page) {
-      background:#fff !important; background-image:none !important; color:#202a35 !important;
-      text-shadow:none !important; opacity:1 !important; filter:none !important;
+    /* Keep the original photographic wallpaper and selected open-book finish.
+       The facing pages are light paper, so use readable ink without flattening
+       the card background or removing its page shadows and finish colours. */
+    #zurielGloryPreview { color:#263442 !important; border:1px solid #dfe4e9 !important; }
+    #zurielGloryPreview :is(.zgs-page-title,.zgs-active-copy,.zgs-left-page p,.zgs-right-page p,.zgs-ref,.zgs-ribbon) {
+      color:#263442 !important; text-shadow:none !important; opacity:1 !important; filter:none !important;
     }
-    #zurielGloryPreview :is(.zgs-page-title,.zgs-active-copy,.zgs-left-page p,.zgs-right-page p,.zgs-reference,.zgs-ribbon) {
-      color:#202a35 !important; text-shadow:none !important; opacity:1 !important; filter:none !important;
-    }
-    #zurielGloryPreview .zgs-left-page { border-right:1px solid #e2e6eb !important; box-shadow:none !important; }
-    #zurielGloryPreview .zgs-right-page { box-shadow:none !important; }
     #zurielGloryPreview .zgs-active-copy { font-weight:600 !important; line-height:1.55 !important; overflow-wrap:anywhere !important; word-break:normal !important; }
     #zurielGloryPreview :is(.zgs-page-title,.zgs-ribbon) { color:#24634a !important; letter-spacing:.04em !important; }
     #zurielGloryPreview :is(p,div,span) { max-width:100%; overflow-wrap:anywhere; }
