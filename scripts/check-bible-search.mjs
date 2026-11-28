@@ -61,4 +61,8 @@ assert.equal(limited.totalMatches, 3, "Limited results must retain the full matc
 await assert.rejects(() => search.search("hi"), /at least 3 characters/);
 await assert.rejects(() => search.search("love", 10, "fuzzy"), /exact word or phrase/);
 
+
+assert.ok(index.includes('id="bibleSearchMode"') && index.includes('option value="word"') && index.includes('option value="phrase"'), "Reader search must expose exact-word and contains/phrase modes.");
+assert.ok(index.includes('const mode = document.getElementById("bibleSearchMode").value;') && index.includes('search(query, 30, mode)'), "The selected search mode must be passed to the offline search engine.");
+
 console.log("Offline Bible search checks passed: phrase and exact-word matching, case-insensitive lookup, verse coordinates, result limits, total counts and invalid-query handling.");
