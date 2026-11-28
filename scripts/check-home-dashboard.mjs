@@ -12,8 +12,10 @@ const [home, library, index, worker, version, updates, settings, interfaceCorrec
 ]);
 
 requireText(interfaceCorrections, 'background:#f3f7f3 !important;', "Light sage Study workspace distinct from the white Scripture reader");
-requireText(interfaceCorrections, 'background-image:none !important;', "Remove decorative photographic background from the Open Book card");
-requireText(interfaceCorrections, 'color:#202a35 !important;', "High-contrast dark text in the Open Book card");
+requireText(interfaceCorrections, 'color:#263442 !important;', "High-contrast ink on the light open-book pages");
+requireText(library, 'var(--zgs-wallpaper-image,none)', "The selected photographic Open Book wallpaper remains part of the card preview");
+forbidText(interfaceCorrections, '#zurielGloryPreview { background:#fff !important;', "The Open Book preview must not be flattened to a plain white background");
+forbidText(interfaceCorrections, 'background:#fff !important; background-image:none !important; color:#202a35 !important;', "The Open Book facing pages must retain their selected finish and page treatment");
 requireText(interfaceCorrections, '#zurielHomeDashboard .zob-book:before', "Remove decorative book-edge overlay");
 requireText(interfaceCorrections, '#zurielHomeDashboard .zob-book:after', "Remove decorative centre-spine overlay");
 requireText(interfaceCorrections, 'details.hidden = !details.hidden', "Book introduction expand/collapse action");
