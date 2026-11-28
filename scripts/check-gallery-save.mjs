@@ -135,4 +135,5 @@ assert.ok(openStudioHandler.includes("const preserveNavigation = Boolean(options
   "Open Book Studio honours the preserve-navigation flag for Gallery export.");
 
 
+assert.match(library, /openGloryVerse:[\s\S]*?const preserveNavigation = Boolean\(options && options\.preserveNavigation\)[\s\S]*?if \(!preserveNavigation\) \{\s*studio\.scrollIntoView/, "Home and reader exports must not scroll the user away from the screen where Save was tapped");
 console.log("Gallery export checks passed: native Android album save, app-scoped permissions, system sharing and browser Downloads fallback.");
