@@ -2139,7 +2139,9 @@
             referenceField.value + (translation ? " • " + translation : "") +
             ". Your exact Scripture text has been carried into the open-book card.";
         }
-        studio.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (!preserveNavigation) {
+          studio.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
         return true;
       },
 
