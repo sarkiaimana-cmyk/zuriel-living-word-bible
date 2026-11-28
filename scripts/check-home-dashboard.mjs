@@ -16,6 +16,11 @@ requireText(interfaceCorrections, 'color:#263442 !important;', "High-contrast in
 requireText(library, 'var(--zgs-wallpaper-image,none)', "The selected photographic Open Book wallpaper remains part of the card preview");
 forbidText(interfaceCorrections, '#zurielGloryPreview { background:#fff !important;', "The Open Book preview must not be flattened to a plain white background");
 forbidText(interfaceCorrections, 'background:#fff !important; background-image:none !important; color:#202a35 !important;', "The Open Book facing pages must retain their selected finish and page treatment");
+requireText(interfaceCorrections, '#zurielHomeDashboard .zob-landscape {', "Home Open Book landscape retains its wallpaper treatment");
+requireText(interfaceCorrections, 'var(--zuriel-home-wallpaper) !important;', "Home Open Book landscape uses the rotating photographic wallpaper");
+requireText(interfaceCorrections, '#zurielHomeDashboard .zob-page {', "Home Open Book keeps its two facing paper pages");
+requireText(interfaceCorrections, 'color:#263442 !important;', "Open Book page text uses readable dark ink on light paper");
+requireText(interfaceCorrections, '#zurielHomeDashboard .zob-page :is(p,span,strong,em) {', "Home Open Book verse and faith text keep explicit high-contrast styling");
 requireText(interfaceCorrections, '#zurielHomeDashboard .zob-book:before', "Remove decorative book-edge overlay");
 requireText(interfaceCorrections, '#zurielHomeDashboard .zob-book:after', "Remove decorative centre-spine overlay");
 requireText(interfaceCorrections, 'details.hidden = !details.hidden', "Book introduction expand/collapse action");
