@@ -164,7 +164,7 @@
   const homeTranslationSlot = document.getElementById("zurielHomeTranslations");
   if (homeTranslationSlot) {
     summary.textContent = "Choose a translation, compare versions or manage offline downloads";
-    panel.open = true;
+    panel.open = false;
     homeTranslationSlot.appendChild(panel);
   } else {
     reader.appendChild(panel);
@@ -173,7 +173,7 @@
       const readyHomeSlot = document.getElementById("zurielHomeTranslations");
       if (readyHomeSlot && panel.parentNode !== readyHomeSlot) {
         summary.textContent = "Choose a translation, compare versions or manage offline downloads";
-        panel.open = true;
+        panel.open = false;
         readyHomeSlot.appendChild(panel);
       }
     }, { once: true });
