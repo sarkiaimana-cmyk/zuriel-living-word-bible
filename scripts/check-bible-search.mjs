@@ -25,6 +25,9 @@ assert.ok(search && typeof search.search === "function", "Offline search API mus
 assert.ok(index.includes(".verse[data-verse-number=\"'+item.verse+'\"]"), "Search-result navigation must locate the exact rendered verse number, not an array position.");
 
  
+assert.ok(index.includes("#bibleSearch select,") && index.includes("width:100%;") &&
+  index.includes("min-width:0;"),
+  "Search mode selector must fit the reader width on narrow phones.");
 // Reader-width regression guard for narrow Android screens.
 assert.ok(index.includes("#bibleSearch,") && index.includes("#bibleSearch * {") &&
   index.includes("box-sizing:border-box;"),
