@@ -115,6 +115,14 @@ await assert.rejects(
 await assert.rejects(webWindow.ZurielMedia.shareImage({ dataUrl: "data:image/png;base64,AAAA", fileName: "x.png" }), /installed Android app/);
 
 const home = fs.readFileSync("zuriel-home.js", "utf8");
+const homeShareStart = home.indexOf('const shareOpenBookCardButton = document.getElementById("zurielOpenBookShareCard")');
+const homeShareEnd = home.indexOf('/* Direct PNG download for the Home open-book card. */', homeShareStart);
+assert.ok(homeShareStart >= 0 && homeShareEnd > homeShareStart, "Home direct image share handler is present");
+const homeShareHandler = home.slice(homeShareStart, homeShareEnd);
+assert.ok(homeShareHandler.includes('document.querySelector("#zgsShareImage")'), "Home direct share calls the existing image-share renderer");
+assert.ok(homeShareHandler.includes("{ preserveNavigation: true }"), "Home direct share keeps the user on the current screen");
+assert.ok(!homeShareHandler.includes("ZurielHomeNavigate("), "Home direct share must not route to another section");
+assert.ok(home.includes('id="zurielOpenBookShareCard">↗️ Share Open Book Card</button>'), "Home exposes a direct Share Open Book Card action");
 const homeSaveStart = home.indexOf('const saveOpenBookCardButton = document.getElementById("zurielOpenBookSaveCard")');
 const homeSaveEnd = home.indexOf('/* Direct PNG download for the Home open-book card. */', homeSaveStart);
 assert.ok(homeSaveStart >= 0 && homeSaveEnd > homeSaveStart, "Home Gallery save handler is present");
