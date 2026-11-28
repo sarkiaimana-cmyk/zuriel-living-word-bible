@@ -964,6 +964,7 @@
           <button type="button" class="home-button home-secondary" id="zurielOpenBookNext">✦ Another Word for Today</button>
           <button type="button" class="home-button" id="zurielOpenBookCreateCard">🖼️ Create & Share Card</button>
           <button type="button" class="home-button home-secondary" id="zurielOpenBookSaveCard">💾 Save to Phone Gallery</button>
+          <button type="button" class="home-button home-secondary" id="zurielOpenBookShareCard">↗️ Share Open Book Card</button>
           <button type="button" class="home-button home-secondary" id="zurielOpenBookDownloadCard">⬇️ Download Open Book Card</button>
           <button type="button" class="home-button home-secondary" id="zurielOpenBookSavedCards">📚 My Saved Cards</button>
         </div>
@@ -1851,6 +1852,58 @@
           // prepares the PNG in the background; it must not hijack navigation.
           saveOpenBookCardButton.disabled = false;
         }
+      });
+    }
+    /* Share the Home open-book card directly without navigating to the Library. */
+    const shareOpenBookCardButton = document.getElementById("zurielOpenBookShareCard");
+    if (shareOpenBookCardButton) {
+      shareOpenBookCardButton.addEventListener("click", async function () {
+        const status = document.getElementById("zurielOpenBookCardStatus");
+        const verse = verses[verseIndex];
+        if (!verse || typeof window.getBibleVerseText !== "function") {
+          if (status) status.textContent = "The offline Scripture service is not ready. Please try again."; return;
+        }
+        shareOpenBookCardButton.disabled = true;
+        if (status) status.textContent = "Preparing your open-book card for sharing…";
+        try {
+          const passage = await window.getBibleVerseText(verse.reference);
+          const scriptureText = String(passage && passage.text || "").replace(/^\d+\.\s*/, "").trim();
+          if (!scriptureText) throw new Error("The exact KJV verse text could not be loaded.");
+          const faithResponse = window.ZurielFaithContent && typeof window.ZurielFaithContent.find === "function"
+            ? window.ZurielFaithContent.find(verse.reference) : null;
+          if (!faithResponse || !faithResponse.declaration || !faithResponse.affirmation) {
+            throw new Error("The Scripture-specific declaration and affirmation are not ready for this card yet.");
+          }
+          if (!window.ZurielLibrary || typeof window.ZurielLibrary.openGloryVerse !== "function") {
+            throw new Error("The Glory Verse Affirmation Studio is not available yet.");
+          }
+          if (!window.ZurielLibrary.openGloryVerse(verse.reference, scriptureText, "KJV", faithResponse, { preserveNavigation: true })) {
+            throw new Error("The open-book image renderer could not be prepared.");
+          }
+          const shareImageButton = document.querySelector("#zgsShareImage");
+          const studioStatus = document.querySelector("#zgsStatus");
+          if (!shareImageButton || !studioStatus) throw new Error("The open-book image sharing action is not available.");
+          const previousStatus = studioStatus.textContent;
+          const resultMessage = await new Promise((resolve, reject) => {
+            let settled = false, timeout;
+            const finish = (callback, value) => { if (settled) return; settled = true; observer.disconnect(); clearTimeout(timeout); callback(value); };
+            const checkResult = () => {
+              const message = String(studioStatus.textContent || "").trim();
+              if (!message || message === previousStatus || /^Preparing your open-book image(?:…|\.\.\.)?$/i.test(message)) return;
+              finish(resolve, message);
+            };
+            const observer = new MutationObserver(checkResult);
+            observer.observe(studioStatus, { childList: true, subtree: true, characterData: true });
+            timeout = setTimeout(() => finish(reject, new Error("Image sharing took too long. Please try again.")), 30000);
+            try { shareImageButton.click(); checkResult(); } catch (error) { finish(reject, error); }
+          });
+          if (/^Android sharing options opened/.test(resultMessage) || /^Your open-book image has been shared/.test(resultMessage)) {
+            if (status) status.textContent = "Your open-book card is ready in the phone’s sharing options.";
+          } else if (/saved to your Downloads folder/i.test(resultMessage)) {
+            if (status) status.textContent = "Direct sharing is unavailable here; your open-book card was saved to Downloads.";
+          } else throw new Error(resultMessage || "The card could not be shared.");
+        } catch (error) { if (status) status.textContent = error.message || "The open-book card could not be shared."; }
+        finally { shareOpenBookCardButton.disabled = false; }
       });
     }
     /* Direct PNG download for the Home open-book card. */
