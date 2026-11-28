@@ -675,9 +675,10 @@ body {padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
     <div class="search-row">
       <input id="bibleSearchInput" type="search" maxlength="80"
         placeholder="Search a word or phrase..." autocomplete="off">
+      <select id="bibleSearchMode" aria-label="Search matching mode"><option value="word">Exact word</option><option value="phrase">Word or phrase contains</option></select>
       <button type="button" id="bibleSearchButton">Search Bible</button>
     </div>
-    <p class="study-hint">Search the complete KJV Bible, even when offline. Enter at least 3 characters.</p>
+    <p class="study-hint">Search the complete KJV Bible, even when offline. Enter at least 3 characters. Exact word excludes longer words; contains mode also finds words inside longer words.</p>
     <div id="bibleSearchResults" aria-live="polite"></div>
   </div>
 
@@ -1722,7 +1723,8 @@ async function runZurielBibleSearch() {
   resultsBox.textContent = "Searching all 66 books...";
 
   try {
-    const results = await window.ZurielBibleSearch.search(query, 30, "word");
+    const mode = document.getElementById("bibleSearchMode").value;
+    const results = await window.ZurielBibleSearch.search(query, 30, mode);
     resultsBox.replaceChildren();
 
     if (!results.length) {
@@ -1732,7 +1734,7 @@ async function runZurielBibleSearch() {
 
     const summary = document.createElement("p");
     summary.className = "study-hint";
-    summary.textContent = "Showing up to 30 matching verses. Select a result to open it.";
+    summary.textContent = "Showing up to 30 matching verses (" + (mode === "word" ? "exact word" : "contains") + "). Select a result to open it.";
     resultsBox.appendChild(summary);
 
     results.forEach(function (item) {
