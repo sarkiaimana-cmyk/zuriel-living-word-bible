@@ -546,7 +546,10 @@
       reader.insertBefore(panel, reader.firstChild);
     }
     if (!panel.dataset.zurielPanelInitialized) {
-      panel.open = true;
+      // Keep Scripture visible when a book or chapter opens. Readers can
+      // expand translations deliberately without the panel pushing verses
+      // below the first screen on a phone.
+      panel.open = false;
       panel.dataset.zurielPanelInitialized = "1";
     }
     const summary = panel.querySelector("summary");
