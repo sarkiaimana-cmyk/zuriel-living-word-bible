@@ -29,7 +29,7 @@ assert.match(library, /new FileReader\(\)[\s\S]*?readAsDataURL\(blob\)/, "canvas
 assert.match(library, /zgsShareImage[\s\S]*?ZurielMedia\.shareImage/, "Share Image uses the native Android share bridge when available");
 assert.match(library, /zgsShareImage[\s\S]*?navigator\.share/, "Share Image retains the browser system share sheet fallback");
 assert.match(library, /catch \(shareError\)[\s\S]*?shareError\.name === "AbortError"[\s\S]*?Browser sharing could not be opened, so your open-book PNG was saved to Downloads/, "A blocked browser share preserves the generated PNG in Downloads instead of failing without a file");
-assert.match(library, /data-finish="navy" #zurielGloryPreview \.zgs-book-spread[\s\S]*?background:linear-gradient\(90deg,#172b49[\s\S]*?border:1px solid #d7b96d/, "Navy Open Book pages use dark paper behind light text");
+assert.match(library, /#zurielGloryStudio\[data-finish="navy"\] #zurielGloryPreview \.zgs-book-spread[\s\S]*?background:linear-gradient\(90deg,#172b49[\s\S]*?border:1px solid #d7b96d/, "Navy Open Book pages use dark paper behind light text");
 assert.match(library, /Android sharing options opened/, "native share status does not claim delivery by the receiving app");
 assert.match(library, /saved to your Downloads folder/i, "browser/PWA keeps a Downloads fallback");
 
