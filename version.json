@@ -1,6 +1,6 @@
 {
-  "version": "2.10.12",
-  "displayVersion": "2.10.12",
-  "releaseNotes": "Zuriel 2.10.12: repairs duplicate navigation and Settings routing; restores rotating home and open-book wallpapers, card backgrounds and selected highlight colours; adds the requested My Helper identity Scripture (Hebrews 13:6). Translation proxy deployed and live-smoke-tested. Existing offline KJV and personal records preserved.",
+  "version": "2.10.13",
+  "displayVersion": "2.10.13",
+  "releaseNotes": "Zuriel 2.10.13: restores the Open Book Studio’s selected photographic wallpapers and page finishes while keeping text readable; preserves the compact Scripture-first reader and mobile search layout. Existing offline KJV and personal records are preserved. Additional translation downloads remain limited to publisher-authorised offline storage.",
   "translationApiBase": "https://zuriel-bible-translations.zuriel-living-word-bible.workers.dev"
 }
