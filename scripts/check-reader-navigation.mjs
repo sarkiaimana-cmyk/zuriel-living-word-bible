@@ -8,11 +8,17 @@ const study = fs.readFileSync("zuriel-study.js", "utf8");
 const kingdom = fs.readFileSync("zuriel-kingdom-life.js", "utf8");
 const library = fs.readFileSync("zuriel-library.js", "utf8");
 const navigation = fs.readFileSync("zuriel-navigation.js", "utf8");
+const corrections = fs.readFileSync("zuriel-interface-corrections.js", "utf8");
 
 function requireMatch(source, pattern, message) {
   if (!pattern.test(source)) throw new Error(message);
 }
 
+requireMatch(
+  corrections,
+  /if\s*\(!panel\.dataset\.zurielPanelInitialized\)[\s\S]*?panel\.open\s*=\s*false/,
+  "The translation panel must stay collapsed on initial reader entry so the opening screen shows Scripture first."
+);
 requireMatch(
   reader,
   /main\s*\{[\s\S]*?width:\s*100%[\s\S]*?max-width:\s*1120px[\s\S]*?min-width:\s*0/,
