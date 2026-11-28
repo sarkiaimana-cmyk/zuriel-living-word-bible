@@ -1451,12 +1451,10 @@
   };
 
   const reader = document.getElementById("bibleReader");
-  const anchor =
-    document.getElementById("zurielNavigation") ||
-    document.getElementById("message");
+  const scripture = document.getElementById("message");
 
-  if (!reader || !anchor) {
-    console.error("Zuriel Introductions: Bible reader not found.");
+  if (!reader || !scripture) {
+    console.error("Zuriel Introductions: Bible reader or Scripture area not found.");
     return;
   }
 
@@ -1897,7 +1895,10 @@
   });
 
   renderBook("Genesis");
-  reader.insertBefore(panel, anchor);
+  // Keep the Scripture itself at the top of the reading experience.
+  // Book background and outline material follows the chapter instead of
+  // occupying the first screen or covering the opening verses.
+  scripture.insertAdjacentElement("afterend", panel);
 
   console.log(
     "Zuriel Book Introduction Centre loaded: " +
