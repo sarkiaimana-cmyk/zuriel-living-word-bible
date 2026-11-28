@@ -45,6 +45,14 @@ assert.ok(
 assert.ok(translations.includes('panel.id = "zurielTranslationCompare"'), "translation comparison and download panel must exist");
 assert.ok(!dashboard.includes('id="zurielHomeTranslations"'), "expanded translation management must not clutter the home shortcuts");
 assert.ok(translations.includes('reader.appendChild(panel)'), "translation management panel must mount in the reader");
+assert.ok(
+  (translations.match(/panel\\.open = false/g) || []).length >= 2,
+  "translation management must remain collapsed on both initial mount paths so it cannot cover the Scripture reader"
+);
+assert.ok(
+  !/summary\\.textContent = "Choose a translation, compare versions or manage offline downloads";\\s*panel\\.open = true/.test(translations),
+  "mounting the translation panel must not auto-expand it"
+);
 assert.ok(!dashboard.includes('translation-access-note'), "home must not display provider explanation text");
 assert.ok(translations.includes('selectVersion: async function (abbreviation)'), "translation shortcuts must resolve against the authorised live catalogue");
 
