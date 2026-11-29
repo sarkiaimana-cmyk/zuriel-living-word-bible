@@ -19,6 +19,31 @@
       --z-ex-blue-soft:#eaf1fa;
     }
 
+    /* Compact top navigation — light, readable and touch-friendly. */
+    #zurielTopReturnBar {
+      position:sticky !important; top:0 !important; z-index:10000 !important;
+      display:flex !important; align-items:center !important; gap:9px !important;
+      padding:8px 10px !important; margin:0 0 12px !important;
+      background:#fff !important; color:#172b1e !important;
+      border:1px solid #e0e8e1 !important; border-bottom:2px solid #176b4b !important;
+      box-shadow:0 3px 12px #172b1e10 !important;
+    }
+    #zurielTopReturnBar #zurielTopBack {
+      min-height:42px !important; padding:8px 12px !important;
+      border:1px solid #176b4b !important; border-radius:10px !important;
+      background:#176b4b !important; color:#fff !important;
+    }
+    #zurielTopReturnBar #zurielTopSection {
+      color:#172b1e !important; font-weight:800 !important;
+    }
+    #zurielHomeDashboard .home-greeting-card {
+      padding:15px 16px !important; border:1px solid #e1e8e2 !important;
+      border-radius:15px !important; background:#fff !important;
+      color:#17231d !important;
+    }
+    #zurielHomeDashboard .home-greeting-card h2 { color:#172b1e !important; }
+    #zurielHomeDashboard .home-greeting-card p { color:#526158 !important; }
+
     /* HOME — an uplifting editorial dashboard, visually distinct from reading. */
     #zurielHomeDashboard {
       max-width:980px !important;
