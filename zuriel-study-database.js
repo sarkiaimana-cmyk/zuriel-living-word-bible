@@ -292,7 +292,7 @@
     }
     if (totalVerses < 20000) throw new Error("The edition contains too few verses to be accepted as a complete Bible.");
     const db = await ready();
-    const stagingCode = versionCode + "__STAGING";
+    const stagingCode = versionCode + "__STAGING__" + Date.now().toString(36);
     let batch = [];
     let written = 0;
     async function flush() {
