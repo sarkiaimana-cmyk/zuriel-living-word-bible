@@ -138,6 +138,34 @@
       try { root.localStorage.setItem("zurielStudyDbMigrationV1","complete"); } catch (error) {}
     }
   }
+  async function importCuratedLexiconIndex(indexState) {
+    if (!indexState || !Array.isArray(indexState.entries) || !indexState.entries.length) return 0;
+    const db = await ready();
+    const readTx = db.transaction("lexiconEntries", "readonly");
+    const existing = await requestResult(readTx.objectStore("lexiconEntries").getAll());
+    await transactionDone(readTx);
+    const seen = new Set(existing.map(function (entry) { return entry.strongsId; }));
+    const tx = db.transaction("lexiconEntries", "readwrite");
+    const store = tx.objectStore("lexiconEntries");
+    let added = 0;
+    indexState.entries.forEach(function (entry) {
+      const strongsId = String(entry && entry.id || "").toUpperCase();
+      if (!/^[HG]\\d{1,5}$/.test(strongsId) || seen.has(strongsId)) return;
+      store.add({
+        strongsId:strongsId, language:String(entry.language || ""),
+        lemma:String(entry.lemma || ""), transliteration:String(entry.transliteration || ""),
+        studyLabel:String(entry.studyLabel || ""), keyReferences:Array.isArray(entry.keyReferences) ? entry.keyReferences.slice() : [],
+        contextPrompt:String(entry.contextPrompt || ""), sourceLabel:String(entry.sourceLabel || ""),
+        sourceUrl:String(entry.sourceUrl || ""), verified:false, source:"curated-study-index"
+      });
+      seen.add(strongsId);
+      added += 1;
+    });
+    await transactionDone(tx);
+    if (added) notify();
+    return added;
+  }
+
   async function ready() {
     if (!initPromise) initPromise = openDatabase().then(async function (db) {
       await seedAndMigrate(db);
@@ -192,6 +220,7 @@
       return put("lexiconEntries", Object.assign({},entry,{ strongsId:String(entry.strongsId).toUpperCase(), verified:entry.verified === true }));
     },
     getLexiconEntry:async function (id) { return (await getAll("lexiconEntries")).find(function (row) { return row.strongsId === String(id).toUpperCase(); }) || null; },
+    importCuratedLexiconIndex:importCuratedLexiconIndex,
     saveWordMapping:async function (mapping) {
       if (!mapping || !mapping.verseId || !mapping.versionCode || !mapping.strongsId || !Number.isInteger(Number(mapping.wordPosition))) throw new Error("A verse-word mapping requires a verse, version, Strong's ID and word position.");
       const lexicon = await api.getLexiconEntry(mapping.strongsId);
@@ -206,7 +235,8 @@
     getRecords:async function (storeName) { if (!["studyNotes","highlights","bookmarks","personalPrayers","readingProgress","lexiconEntries","verseWordMappings"].includes(storeName)) throw new Error("Unsupported study table."); return getAll(storeName); }
   };
   root.ZurielStudyDatabase = Object.freeze(api);
-  ready().then(function () { root.dispatchEvent(new CustomEvent("zuriel:study-database-ready")); }).catch(function (error) {
+  root.addEventListener("zuriel:lexicon-index-ready", function () { if (root.ZurielLexiconStudyIndex) importCuratedLexiconIndex(root.ZurielLexiconStudyIndex).catch(function () {}); });
+  ready().then(function () { root.dispatchEvent(new CustomEvent("zuriel:study-database-ready")); if (root.ZurielLexiconStudyIndex) return importCuratedLexiconIndex(root.ZurielLexiconStudyIndex); }).catch(function (error) {
     root.dispatchEvent(new CustomEvent("zuriel:study-database-error",{detail:{message:error.message}}));
   });
 })(typeof window !== "undefined" ? window : globalThis);
