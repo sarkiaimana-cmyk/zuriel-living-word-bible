@@ -2,7 +2,7 @@
 
 "use strict";
 
-const CACHE_NAME = "zuriel-bible-offline-v336";
+const CACHE_NAME = "zuriel-bible-offline-v337";
 
 const CORE_FILES = [
   "./",
