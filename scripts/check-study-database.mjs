@@ -8,6 +8,7 @@ const settings = await readFile(new URL("../zuriel-settings.js", import.meta.url
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const packaging = await readFile(new URL("../scripts/prepare-web.mjs", import.meta.url), "utf8");
 const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+const translation = await readFile(new URL("../zuriel-translations.js", import.meta.url), "utf8");
 const design = await readFile(new URL("../zuriel-experience-design.js", import.meta.url), "utf8");
 const books = require("../bible-data.js");
 
@@ -23,6 +24,14 @@ assert.ok(database.includes("getParallelVerseTexts"), "Parallel version lookup A
 assert.ok(database.includes("getChapterTexts"), "Chapter retrieval must support multiple stored editions.");
 assert.ok(database.includes("searchParallelVerseTexts"), "Cross-translation search API is required.");
 assert.ok(database.includes("importKJVCorpus"), "The validated bundled KJV corpus must populate normalized verse text rows.");
+assert.ok(database.includes("importBibleEdition"), "A validated full-edition installer must be available.");
+assert.ok(database.includes('edition.offlineStorageAllowed !== true'), "The importer must require explicit offline-storage rights.");
+assert.ok(database.includes('edition.rightsConfirmed !== true'), "The importer must require user confirmation of the licence.");
+assert.ok(database.includes('edition.books.length !== 66'), "The importer must reject incomplete editions.");
+assert.ok(database.includes('stagingCode'), "The importer must stage and validate a complete edition before activation.");
+assert.ok(translation.includes("Install a complete Bible edition"), "Translation controls must expose full-edition installation.");
+assert.ok(translation.includes("Read installed edition"), "Users must be able to read a fully installed edition offline.");
+assert.ok(translation.includes("editionRights.checked"), "Offline installation must require the user's rights confirmation.");
 assert.ok(database.includes('typeof bibleBooks !== "undefined"'), "The browser database must seed from the canonical book index exposed as a global lexical binding.");
 assert.ok(index.includes("importKJVCorpus(data, bibleBooks, bookCodes)"), "The KJV reader must trigger normalized indexing after integrity validation.");
 assert.ok(database.includes('create("bibleBooks"'), "Canonical Bible books must have a dedicated store.");
