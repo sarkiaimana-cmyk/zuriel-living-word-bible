@@ -30,7 +30,7 @@ assert.ok(database.includes("searchLexiconEntries"), "Lexicon search API is requ
 assert.ok(study.includes("database.getLexiconEntry(id)"), "Original-language lookup must read previously cached lexicon entries before going online.");
 assert.ok(study.includes("database.saveLexiconEntry({") && study.includes("STEPBible TBESH/TBESG via Free Use Bible API"), "Sourced STEPBible lexicon entries must be persisted for later offline lookup with attribution.");
 assert.ok(study.includes("licenseReference:\"CC BY 4.0"), "Cached lexicon entries must retain the CC BY 4.0 attribution requirement.");
-assert.ok(settings.includes("Sourced lexicon entries cached on device"), "Live database counts must distinguish sourced cached lexicon entries.");
+assert.ok(settings.includes("Sourced Hebrew / Greek lexicon entries cached"), "Live database counts must distinguish sourced cached lexicon entries.");
 assert.ok(database.includes("getWordMappings"), "Verified verse-word mapping retrieval is required.");
 assert.ok(database.includes("deleteRecord:async function"), "Personal record deletion must synchronize with the normalized database.");
 assert.ok(database.includes('versionCode:"KJV", versionName:"King James Version"') && database.includes("rightsVerified:true"), "The bundled KJV must be available to the parallel comparison catalogue.");
