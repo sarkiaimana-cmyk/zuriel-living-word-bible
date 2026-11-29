@@ -607,12 +607,42 @@
 
     box.textContent = "Loading " + id + " lexicon...";
     try {
-      const data = await fetchStudyJson(LEXICON_API + id + ".json");
-      if (requestId !== lexiconRequest) return;
-      const entry = data.entry;
-      if (!entry || !Array.isArray(entry.senses) || !entry.senses.length) {
-        throw new Error("No verified lexicon senses were returned for " + id + ".");
+      let entry = null;
+      const database = window.ZurielStudyDatabase;
+      if (database && typeof database.getLexiconEntry === "function") {
+        const saved = await database.getLexiconEntry(id);
+        if (saved && Array.isArray(saved.senses) && saved.senses.length) entry = saved;
       }
+      if (!entry) {
+        const data = await fetchStudyJson(LEXICON_API + id + ".json");
+        if (requestId !== lexiconRequest) return;
+        entry = data && data.entry;
+        if (!entry || !Array.isArray(entry.senses) || !entry.senses.length || String(entry.id || "").toUpperCase() !== id) {
+          throw new Error("No matching STEPBible lexicon entry was returned for " + id + ".");
+        }
+        if (database && typeof database.saveLexiconEntry === "function") {
+          const firstSense = entry.senses[0] || {};
+          const definitions = entry.senses.map(function (sense) {
+            return [sense.gloss || "", sense.definition || ""].filter(Boolean).join(": ");
+          }).filter(Boolean);
+          await database.saveLexiconEntry({
+            strongsId:id,
+            language:String(entry.language || ""),
+            lemma:String(firstSense.lemma || ""),
+            transliteration:String(firstSense.transliteration || ""),
+            gloss:String(firstSense.gloss || ""),
+            definition:definitions.join("\\n\\n"),
+            senses:entry.senses,
+            source:"STEPBible TBESH/TBESG via Free Use Bible API",
+            sourceLabel:"STEPBible.org / Tyndale House, Cambridge",
+            sourceUrl:"https://github.com/STEPBible/STEPBible-Data",
+            licenseReference:"CC BY 4.0 — attribution required; adapted by Free Use Bible API",
+            verified:true,
+            importedAt:new Date().toISOString()
+          });
+        }
+      }
+      if (requestId !== lexiconRequest) return;
 
       box.replaceChildren();
       const heading = document.createElement("h3");
