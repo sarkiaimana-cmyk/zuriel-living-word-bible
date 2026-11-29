@@ -10,7 +10,7 @@ An independent, offline-first Bible reading and study app.
 - Online translation comparison is optional and lists only versions returned by the configured publisher-authorised provider account.
 - YouVersion, NET Bible and ESV passages are not stored offline by default. A provider catalogue listing does not grant offline storage permission.
 - API.Bible chapter caching is limited to the current chapter and follows the app's 14-day refresh policy. It is not a full-edition download.
-- Full 66-book editions can be installed from a Zuriel edition JSON file only when the publisher's licence permits offline storage. The installer checks all canonical books, every chapter, non-empty verse text, source, copyright and licence reference before making the edition available offline.
+- Full 66-book editions can be installed from a Zuriel edition JSON file only when the publisher's licence permits offline storage. The installer checks all canonical books, every chapter, non-empty verse text, source, copyright and licence reference before making the edition available offline. The app records the user's licence confirmation; it does not independently certify the publisher's licence.
 - A complete-edition import is not a substitute for publisher permission. Do not create or import an offline copy unless the applicable licence expressly permits it.
 
 ## Full-edition JSON import format
