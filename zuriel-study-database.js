@@ -311,7 +311,7 @@
         for (let ch = 0; ch < book.chapters.length; ch += 1) {
           const verses = book.chapters[ch];
           for (let v = 0; v < verses.length; v += 1) {
-            batch.push({ verseId:book.bookId + "." + (ch + 1) + "." + (v + 1), versionCode:stagingCode, bookId:book.bookId, bookName:book.bookName, chapter:ch + 1, verseNumber:v + 1, text:verses[v], source:source, copyright:copyright, licenseReference:licenseReference, rightsVerified:true });
+            batch.push({ verseId:book.bookId + "." + (ch + 1) + "." + (v + 1), versionCode:stagingCode, bookId:book.bookId, bookName:book.bookName, chapter:ch + 1, verseNumber:v + 1, text:verses[v], source:source, copyright:copyright, licenseReference:licenseReference, rightsConfirmedByUser:true, rightsVerified:false });
             if (batch.length >= 500) await flush();
           }
         }
