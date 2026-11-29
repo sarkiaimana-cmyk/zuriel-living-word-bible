@@ -428,10 +428,10 @@
     getOfflineEditionChapter:async function (bookId, chapter, versionCode) {
       const db = await ready();
       const tx = db.transaction("verseTexts","readonly");
-      const range = IDBKeyRange.bound([String(bookId),Number(chapter),0,String(versionCode).toUpperCase()],[String(bookId),Number(chapter),Number.MAX_SAFE_INTEGER,String(versionCode).toUpperCase()]);
-      const rows = await requestResult(tx.objectStore("verseTexts").index("byReference").getAll());
+      const range = IDBKeyRange.bound([String(bookId),Number(chapter),0],[String(bookId),Number(chapter),Number.MAX_SAFE_INTEGER]);
+      const rows = await requestResult(tx.objectStore("verseTexts").index("byReference").getAll(range));
       await transactionDone(tx);
-      return rows.filter(function (row) { return row.bookId === String(bookId) && Number(row.chapter) === Number(chapter) && row.versionCode === String(versionCode).toUpperCase(); }).sort(function(a,b){return a.verseNumber-b.verseNumber;});
+      return rows.filter(function (row) { return row.versionCode === String(versionCode).toUpperCase(); }).sort(function(a,b){return a.verseNumber-b.verseNumber;});
     },
     getChapterTexts:async function (bookId, chapter, versionCodes) {
       const allowed = new Set((Array.isArray(versionCodes) ? versionCodes : []).map(function (v) { return String(v).toUpperCase(); }));
