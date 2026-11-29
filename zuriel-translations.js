@@ -412,6 +412,7 @@
 
   async function refreshInstalledEditions() {
     if (!window.ZurielStudyDatabase) return [];
+    const previousCode = localEditionSelect.value;
     try {
       const versions = await window.ZurielStudyDatabase.listVersions();
       const installed = versions.filter(function (v) {
@@ -427,6 +428,7 @@
         localEditionSelect.appendChild(option);
       });
       localEditionSelect.hidden = installed.length === 0;
+      localEditionSelect.value = previousCode;
       readLocalEditionButton.disabled = !localEditionSelect.value || !currentChapter;
       return installed;
     } catch (error) {
@@ -442,6 +444,7 @@
   }
 
   async function refreshParallelVersions() {
+    const previousCodes = new Set(selectedParallelCodes());
     const installed = await installedVersionOptions();
     parallelVersionSelect.replaceChildren();
     installed.forEach(function(v){
@@ -449,7 +452,7 @@
       const checkbox=node("input");
       checkbox.type="checkbox";
       checkbox.value=v.versionCode;
-      checkbox.checked=v.versionCode==="KJV";
+      checkbox.checked=previousCodes.size ? previousCodes.has(v.versionCode) : v.versionCode==="KJV";
       label.append(checkbox,document.createTextNode(" "+String(v.versionCode)+" — "+String(v.versionName||v.versionCode)));
       parallelVersionSelect.appendChild(label);
     });
