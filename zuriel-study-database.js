@@ -112,6 +112,7 @@
       const lookup = versions.get(row.versionCode);
       lookup.onsuccess = function () {
         if (!lookup.result) versions.add(Object.assign({ updatedAt:new Date().toISOString() }, row));
+        else if (row.versionCode === "KJV") versions.put(Object.assign({},lookup.result,row,{updatedAt:new Date().toISOString()}));
       };
     });
     bookRows().forEach(function (row) { books.put(row); });
