@@ -29,6 +29,7 @@ assert.ok(database.includes('migratedFrom:"zuriel_prayer_journal_v1"'), "Existin
 assert.ok(!/localStorage\.removeItem|localStorage\.clear\(/.test(database), "Migration must not delete existing personal records.");
 assert.ok(settings.includes('id="zurielStudyDatabaseOverview"'), "Settings must expose the live database overview.");
 assert.ok(settings.includes("getOverview()"), "Settings must read live table counts.");
+assert.equal((settings.match(/<article><strong>(?:BibleVersions|BibleBooks|VerseTexts|LexiconEntries|VerseWordMappings|StudyNotes|Highlights|Bookmarks|PersonalPrayers|ReadingProgress)<\\/strong>/g) || []).length, 10, "Settings must display all ten schema tables.");
 assert.ok(index.includes('src="zuriel-study-database.js"'), "App entry point must load the study database.");
 assert.ok(index.includes('src="zuriel-experience-design.js"'), "App entry point must load the distinct experience design.");
 assert.ok(packaging.includes('"zuriel-study-database.js"'), "Android web packaging must include the database.");
