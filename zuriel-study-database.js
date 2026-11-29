@@ -1,0 +1,212 @@
+/* Zuriel Living Word Bible — normalized offline study database.
+   This establishes the schema and safely migrates existing personal records.
+   It does not fabricate licensed translation text or unverified Strong's mappings. */
+(function (root) {
+  "use strict";
+  if (root.ZurielStudyDatabase) return;
+
+  const DB_NAME = "zuriel-living-word-study";
+  const DB_VERSION = 1;
+  const STORE_NAMES = [
+    "bibleVersions", "bibleBooks", "verseTexts", "lexiconEntries",
+    "verseWordMappings", "studyNotes", "highlights", "bookmarks",
+    "personalPrayers", "readingProgress"
+  ];
+  const VERSION_SEEDS = [
+    { versionCode:"KJV", versionName:"King James Version", source:"Bundled KJV corpus", status:"offline-ready", offlineComplete:true },
+    { versionCode:"GNT", versionName:"Good News Translation", source:"Provider access pending verification", status:"not-installed", offlineComplete:false },
+    { versionCode:"AMP", versionName:"Amplified Bible", source:"Provider access; offline rights not confirmed", status:"not-installed", offlineComplete:false },
+    { versionCode:"LB", versionName:"Living Bible", source:"Exact edition and rights pending verification", status:"not-installed", offlineComplete:false },
+    { versionCode:"TPT", versionName:"The Passion Translation", source:"Provider access; offline rights not confirmed", status:"not-installed", offlineComplete:false },
+    { versionCode:"NLT", versionName:"New Living Translation", source:"Provider access; offline rights not confirmed", status:"not-installed", offlineComplete:false },
+    { versionCode:"NET", versionName:"New English Translation", source:"Provider access; offline rights not confirmed", status:"not-installed", offlineComplete:false },
+    { versionCode:"NIV", versionName:"New International Version", source:"Provider access; offline rights not confirmed", status:"not-installed", offlineComplete:false },
+    { versionCode:"ESV", versionName:"English Standard Version", source:"Crossway access not configured", status:"not-installed", offlineComplete:false },
+    { versionCode:"NASB", versionName:"New American Standard Bible", source:"Provider access; offline rights not confirmed", status:"not-installed", offlineComplete:false },
+    { versionCode:"CSB", versionName:"Christian Standard Bible", source:"Provider access pending verification", status:"not-installed", offlineComplete:false },
+    { versionCode:"NKJV", versionName:"New King James Version", source:"Provider access; offline rights not confirmed", status:"not-installed", offlineComplete:false }
+  ];
+
+  let dbPromise;
+  let initPromise;
+  const listeners = new Set();
+
+  function requestResult(request) {
+    return new Promise(function (resolve, reject) {
+      request.onsuccess = function () { resolve(request.result); };
+      request.onerror = function () { reject(request.error || new Error("Database request failed.")); };
+    });
+  }
+  function transactionDone(tx) {
+    return new Promise(function (resolve, reject) {
+      tx.oncomplete = function () { resolve(); };
+      tx.onerror = function () { reject(tx.error || new Error("Database transaction failed.")); };
+      tx.onabort = function () { reject(tx.error || new Error("Database transaction was cancelled.")); };
+    });
+  }
+  function openDatabase() {
+    if (dbPromise) return dbPromise;
+    if (!root.indexedDB) return Promise.reject(new Error("This device does not support the offline study database."));
+    dbPromise = new Promise(function (resolve, reject) {
+      const request = root.indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = function () {
+        const db = request.result;
+        function create(name, options, indexes) {
+          const store = db.objectStoreNames.contains(name)
+            ? request.transaction.objectStore(name)
+            : db.createObjectStore(name, options);
+          (indexes || []).forEach(function (index) {
+            if (!store.indexNames.contains(index[0])) store.createIndex(index[0], index[1], { unique: !!index[2] });
+          });
+        }
+        create("bibleVersions", { keyPath:"versionCode" }, [["status","status"]]);
+        create("bibleBooks", { keyPath:"bookId" }, [["bookOrder","bookOrder",true],["testament","testament"]]);
+        create("verseTexts", { keyPath:["verseId","versionCode"] }, [["byVersion","versionCode"],["byReference",["bookId","chapter","verseNumber"]]]);
+        create("lexiconEntries", { keyPath:"strongsId" }, [["language","language"],["lemma","lemma"]]);
+        create("verseWordMappings", { keyPath:"mappingId" }, [["verseId","verseId"],["versionCode","versionCode"],["strongsId","strongsId"]]);
+        create("studyNotes", { keyPath:"id" }, [["reference","reference"],["updatedAt","updatedAt"]]);
+        create("highlights", { keyPath:"id" }, [["reference","reference"],["versionCode","versionCode"]]);
+        create("bookmarks", { keyPath:"id" }, [["reference","reference"],["createdAt","createdAt"]]);
+        create("personalPrayers", { keyPath:"id" }, [["reference","reference"],["createdAt","createdAt"]]);
+        create("readingProgress", { keyPath:"id" }, [["updatedAt","updatedAt"]]);
+      };
+      request.onsuccess = function () {
+        const db = request.result;
+        db.onversionchange = function () { db.close(); dbPromise = null; };
+        resolve(db);
+      };
+      request.onerror = function () { reject(request.error || new Error("Could not open the offline study database.")); };
+      request.onblocked = function () { reject(new Error("Close another Zuriel tab and reopen Study Settings to finish the database update.")); };
+    });
+    return dbPromise;
+  }
+  function bookRows() {
+    const books = Array.isArray(root.bibleBooks) ? root.bibleBooks : [];
+    return books.map(function (book, index) {
+      const bookId = String(book.name || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      return { bookId:bookId, bookName:book.name, testament:index < 39 ? "Old Testament" : "New Testament", bookOrder:index + 1, chapterCount:Number(book.chapters) || 0 };
+    });
+  }
+  function localArray(key) {
+    try {
+      const raw = root.localStorage && root.localStorage.getItem(key);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) { return []; }
+  }
+  function makeId(prefix) {
+    if (root.crypto && typeof root.crypto.randomUUID === "function") return prefix + "-" + root.crypto.randomUUID();
+    return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+  }
+  async function seedAndMigrate(db) {
+    const tx = db.transaction(STORE_NAMES, "readwrite");
+    const versions = tx.objectStore("bibleVersions");
+    const books = tx.objectStore("bibleBooks");
+    const notes = tx.objectStore("studyNotes");
+    const prayers = tx.objectStore("personalPrayers");
+    const bookmarks = tx.objectStore("bookmarks");
+    const progress = tx.objectStore("readingProgress");
+    VERSION_SEEDS.forEach(function (row) { versions.put(Object.assign({ updatedAt:new Date().toISOString() }, row)); });
+    bookRows().forEach(function (row) { books.put(row); });
+
+    let migrated = false;
+    try { migrated = root.localStorage && root.localStorage.getItem("zurielStudyDbMigrationV1") === "complete"; } catch (error) {}
+    if (!migrated) {
+      localArray("zuriel_personal_notes_v1").forEach(function (item) {
+        if (!item || !item.text) return;
+        notes.put({ id:String(item.id || makeId("note")), title:String(item.title || "Personal study note"), reference:String(item.reference || ""), text:String(item.text), createdAt:item.createdAt || new Date().toISOString(), updatedAt:item.updatedAt || item.createdAt || new Date().toISOString(), migratedFrom:"zuriel_personal_notes_v1" });
+      });
+      localArray("zuriel_prayer_journal_v1").forEach(function (item) {
+        if (!item || !item.text) return;
+        prayers.put({ id:String(item.id || makeId("prayer")), entryType:item.entryType || "prayer", title:String(item.title || "Prayer journal"), reference:String(item.reference || ""), text:String(item.text), createdAt:item.createdAt || new Date().toISOString(), migratedFrom:"zuriel_prayer_journal_v1" });
+      });
+      let personalLibrary = {};
+      try { personalLibrary = JSON.parse(root.localStorage.getItem("zuriel_personal_library_v1") || "{}") || {}; } catch (error) {}
+      (Array.isArray(personalLibrary.bookmarks) ? personalLibrary.bookmarks : []).forEach(function (item) {
+        if (!item) return;
+        bookmarks.put({ id:String(item.id || makeId("bookmark")), title:String(item.title || "Saved Scripture"), reference:String(item.reference || ""), text:String(item.text || ""), createdAt:item.createdAt || new Date().toISOString(), migratedFrom:"zuriel_personal_library_v1" });
+      });
+      let position = null;
+      try { position = JSON.parse(root.localStorage.getItem("zurielLastReadingPosition") || "null"); } catch (error) {}
+      if (position && position.book && Number(position.chapter) > 0) {
+        progress.put({ id:"current", book:String(position.book), chapter:Number(position.chapter), verse:Number(position.verse) || null, updatedAt:new Date().toISOString(), migratedFrom:"zurielLastReadingPosition" });
+      }
+    }
+    await transactionDone(tx);
+    if (!migrated) {
+      try { root.localStorage.setItem("zurielStudyDbMigrationV1","complete"); } catch (error) {}
+    }
+  }
+  async function ready() {
+    if (!initPromise) initPromise = openDatabase().then(async function (db) {
+      await seedAndMigrate(db);
+      return db;
+    }).catch(function (error) { initPromise = null; throw error; });
+    return initPromise;
+  }
+  async function put(storeName, value) {
+    const db = await ready();
+    const tx = db.transaction(storeName, "readwrite");
+    tx.objectStore(storeName).put(value);
+    await transactionDone(tx);
+    notify();
+    return value;
+  }
+  async function getAll(storeName) {
+    const db = await ready();
+    const tx = db.transaction(storeName, "readonly");
+    const result = await requestResult(tx.objectStore(storeName).getAll());
+    await transactionDone(tx);
+    return result;
+  }
+  function notify() { listeners.forEach(function (fn) { try { fn(); } catch (error) {} }); }
+
+  const api = {
+    name:DB_NAME, version:DB_VERSION, stores:STORE_NAMES.slice(), versionCatalogue:VERSION_SEEDS.map(function (v) { return Object.assign({},v); }),
+    ready:ready,
+    subscribe:function (fn) { if (typeof fn !== "function") return function () {}; listeners.add(fn); return function () { listeners.delete(fn); }; },
+    getOverview:async function () {
+      const db = await ready();
+      const counts = {};
+      const tx = db.transaction(STORE_NAMES, "readonly");
+      await Promise.all(STORE_NAMES.map(async function (name) { counts[name] = await requestResult(tx.objectStore(name).count()); }));
+      await transactionDone(tx);
+      return { databaseName:DB_NAME, schemaVersion:DB_VERSION, tableCount:STORE_NAMES.length, counts:counts, bookCount:counts.bibleBooks || 0, installedVersionCount:counts.bibleVersions || 0, note:"A table or catalogue row is not proof that its full Bible text, licence or verse-level annotation is installed." };
+    },
+    listVersions:getAll.bind(null,"bibleVersions"),
+    listBooks:getAll.bind(null,"bibleBooks"),
+    saveVerseText:function (row) {
+      if (!row || !row.verseId || !row.versionCode || typeof row.text !== "string") return Promise.reject(new Error("Verse text needs verseId, versionCode and text."));
+      return put("verseTexts", Object.assign({},row,{ verseId:String(row.verseId), versionCode:String(row.versionCode).toUpperCase(), updatedAt:new Date().toISOString() }));
+    },
+    getVerseTexts:async function (verseId) { return (await getAll("verseTexts")).filter(function (row) { return row.verseId === String(verseId); }); },
+    searchVerseTexts:async function (query, versionCodes) {
+      const term = String(query || "").trim().toLocaleLowerCase();
+      if (!term) return [];
+      const allowed = Array.isArray(versionCodes) && versionCodes.length ? new Set(versionCodes.map(function (v) { return String(v).toUpperCase(); })) : null;
+      return (await getAll("verseTexts")).filter(function (row) { return (!allowed || allowed.has(row.versionCode)) && String(row.text || "").toLocaleLowerCase().includes(term); });
+    },
+    saveLexiconEntry:function (entry) {
+      if (!entry || !/^[HG]\d{1,5}$/i.test(String(entry.strongsId || "")) || !entry.lemma || !entry.language) return Promise.reject(new Error("A verified lexicon entry needs a Strong's ID, lemma and language."));
+      return put("lexiconEntries", Object.assign({},entry,{ strongsId:String(entry.strongsId).toUpperCase(), verified:entry.verified === true }));
+    },
+    getLexiconEntry:async function (id) { return (await getAll("lexiconEntries")).find(function (row) { return row.strongsId === String(id).toUpperCase(); }) || null; },
+    saveWordMapping:async function (mapping) {
+      if (!mapping || !mapping.verseId || !mapping.versionCode || !mapping.strongsId || !Number.isInteger(Number(mapping.wordPosition))) throw new Error("A verse-word mapping requires a verse, version, Strong's ID and word position.");
+      const lexicon = await api.getLexiconEntry(mapping.strongsId);
+      if (!lexicon || lexicon.verified !== true) throw new Error("Zuriel will not save a word mapping without a verified lexicon entry.");
+      return put("verseWordMappings", Object.assign({},mapping,{ mappingId:String(mapping.mappingId || [mapping.verseId,mapping.versionCode,mapping.wordPosition,mapping.strongsId].join("|")), strongsId:String(mapping.strongsId).toUpperCase(), wordPosition:Number(mapping.wordPosition), verified:true }));
+    },
+    saveNote:function (item) { return put("studyNotes",Object.assign({id:makeId("note"),createdAt:new Date().toISOString()},item || {},{updatedAt:new Date().toISOString()})); },
+    saveHighlight:function (item) { return put("highlights",Object.assign({id:makeId("highlight"),createdAt:new Date().toISOString()},item || {})); },
+    saveBookmark:function (item) { return put("bookmarks",Object.assign({id:makeId("bookmark"),createdAt:new Date().toISOString()},item || {})); },
+    savePrayer:function (item) { return put("personalPrayers",Object.assign({id:makeId("prayer"),createdAt:new Date().toISOString()},item || {})); },
+    saveReadingProgress:function (item) { return put("readingProgress",Object.assign({id:"current"},item || {},{updatedAt:new Date().toISOString()})); },
+    getRecords:async function (storeName) { if (!["studyNotes","highlights","bookmarks","personalPrayers","readingProgress","lexiconEntries","verseWordMappings"].includes(storeName)) throw new Error("Unsupported study table."); return getAll(storeName); }
+  };
+  root.ZurielStudyDatabase = Object.freeze(api);
+  ready().then(function () { root.dispatchEvent(new CustomEvent("zuriel:study-database-ready")); }).catch(function (error) {
+    root.dispatchEvent(new CustomEvent("zuriel:study-database-error",{detail:{message:error.message}}));
+  });
+})(typeof window !== "undefined" ? window : globalThis);
