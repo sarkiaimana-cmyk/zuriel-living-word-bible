@@ -136,6 +136,30 @@
   const downloadButton = node("button", "", "Save current chapter offline");
   downloadButton.type = "button";
   downloadButton.disabled = true;
+  const editionFile = node("input");
+  editionFile.type = "file";
+  editionFile.accept = ".json,application/json";
+  editionFile.hidden = true;
+  editionFile.setAttribute("aria-label", "Select a complete licensed Bible edition JSON file");
+  const editionRights = node("input");
+  editionRights.type = "checkbox";
+  editionRights.id = "zurielEditionRightsConfirmed";
+  const rightsLabel = node("label", "ztc-import-rights", "I have permission to store this entire edition offline and have checked its licence.");
+  rightsLabel.prepend(editionRights);
+  const importEditionButton = node("button", "ztc-import-edition", "Install a complete Bible edition");
+  importEditionButton.type = "button";
+  const importProgress = node("p", "ztc-status", "");
+  importProgress.setAttribute("role", "status");
+  importProgress.setAttribute("aria-live", "polite");
+  const localEditionSelect = node("select");
+  localEditionSelect.setAttribute("aria-label", "Choose a complete Bible edition installed offline");
+  localEditionSelect.hidden = true;
+  const localEditionPlaceholder = node("option", "", "Complete editions installed on this device");
+  localEditionPlaceholder.value = "";
+  localEditionSelect.appendChild(localEditionPlaceholder);
+  const readLocalEditionButton = node("button", "ztc-load-local-edition", "Read installed edition");
+  readLocalEditionButton.type = "button";
+  readLocalEditionButton.disabled = true;
   const downloadProgress = node("p", "ztc-status", "");
   downloadProgress.setAttribute("role", "status");
   downloadProgress.setAttribute("aria-live", "polite");
@@ -169,7 +193,7 @@
       : "Hide comparison";
   });
 
-  controls.append(providerSelect, offlineSelect, select, loadButton, downloadButton, downloadProgress, statusNode);
+  controls.append(providerSelect, offlineSelect, select, loadButton, downloadButton, downloadProgress, editionFile, rightsLabel, importEditionButton, importProgress, localEditionSelect, readLocalEditionButton, statusNode);
   output.append(passageHeading, passage, attribution, comparison);
   // Controls may collapse; the selected translation text remains in the reader.
   panel.append(summary, note, controls);
@@ -350,6 +374,112 @@
       if (catalogueRequestId === catalogueSequence) versionsLoading = false;
     }
   }
+
+  function editionBookId(name) {
+    return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  }
+
+  async function refreshInstalledEditions() {
+    if (!window.ZurielStudyDatabase) return [];
+    try {
+      const versions = await window.ZurielStudyDatabase.listVersions();
+      const installed = versions.filter(function (v) {
+        return v && v.offlineComplete === true && v.rightsVerified === true && v.versionCode !== "KJV";
+      });
+      localEditionSelect.replaceChildren();
+      const placeholder = node("option","","Choose an installed complete edition");
+      placeholder.value = "";
+      localEditionSelect.appendChild(placeholder);
+      installed.forEach(function (v) {
+        const option = node("option","",String(v.versionCode) + " — " + String(v.versionName || v.versionCode) + " · " + Number(v.verseCount || 0).toLocaleString() + " verses");
+        option.value = v.versionCode;
+        localEditionSelect.appendChild(option);
+      });
+      localEditionSelect.hidden = installed.length === 0;
+      readLocalEditionButton.disabled = !localEditionSelect.value || !currentChapter;
+      return installed;
+    } catch (error) {
+      importProgress.textContent = "Installed editions could not be listed: " + error.message;
+      return [];
+    }
+  }
+
+  async function installSelectedEditionFile(file) {
+    if (!file) return;
+    if (!editionRights.checked) {
+      importProgress.textContent = "Please confirm that the licence permits a complete offline copy before installation.";
+      return;
+    }
+    if (!window.ZurielStudyDatabase || typeof window.ZurielStudyDatabase.importBibleEdition !== "function") {
+      importProgress.textContent = "The offline edition installer is unavailable. Update Zuriel and try again.";
+      return;
+    }
+    importEditionButton.disabled = true;
+    importProgress.textContent = "Checking the edition file and all 66 books…";
+    try {
+      const edition = JSON.parse(await file.text());
+      edition.rightsConfirmed = true;
+      const result = await window.ZurielStudyDatabase.importBibleEdition(edition,function(done,total) {
+        importProgress.textContent = "Installing " + resultLabel(edition) + ": " + done.toLocaleString() + " of " + total.toLocaleString() + " verses indexed…";
+      });
+      importProgress.textContent = result.versionName + " is installed for offline reading: all 66 books and " + result.verseCount.toLocaleString() + " verses verified.";
+      await refreshInstalledEditions();
+      localEditionSelect.value = result.versionCode;
+    } catch (error) {
+      importProgress.textContent = error.message || "The Bible edition could not be installed.";
+    } finally {
+      importEditionButton.disabled = false;
+      editionFile.value = "";
+    }
+  }
+
+  function resultLabel(edition) {
+    return String(edition && (edition.versionName || edition.versionCode) || "Bible edition");
+  }
+
+  async function readInstalledEdition() {
+    const code = String(localEditionSelect.value || "").toUpperCase();
+    if (!code || !currentChapter || !window.ZurielStudyDatabase) {
+      importProgress.textContent = "Choose an installed edition and open a Bible chapter first.";
+      return;
+    }
+    readLocalEditionButton.disabled = true;
+    try {
+      const rows = await window.ZurielStudyDatabase.getOfflineEditionChapter(
+        editionBookId(currentChapter.book),currentChapter.chapter,code
+      );
+      if (!rows.length) throw new Error("This edition does not contain the selected chapter. No incomplete chapter has been shown.");
+      const versions = await window.ZurielStudyDatabase.listVersions();
+      const edition = versions.find(function(v){return v.versionCode===code;});
+      const text = rows.map(function(row){return row.verseNumber + ". " + row.text;}).join("\\n");
+      passageHeading.textContent = currentChapter.book + " " + currentChapter.chapter + " — " + (edition && edition.versionName || code) + " (offline)";
+      passage.textContent = text;
+      passage.hidden = false;
+      const kjvReader = document.getElementById("message");
+      kjvText.textContent = kjvReader ? String(kjvReader.innerText || kjvReader.textContent || "").trim() : "Open the same chapter in the KJV Reader to display its text here.";
+      selectedHeading.textContent = currentChapter.book + " " + currentChapter.chapter + " — " + (edition && edition.versionName || code);
+      selectedText.textContent = text;
+      comparison.hidden = false;
+      compareColumns.hidden = true;
+      compareButton.textContent = "Compare with KJV";
+      attribution.textContent = [edition && edition.copyright,edition && edition.source,"Complete edition installed on this device."].filter(Boolean).join(" ");
+      attribution.hidden = false;
+      setAlternateReaderActive(true);
+      importProgress.textContent = "Reading " + code + " offline. " + rows.length + " verses loaded.";
+    } catch (error) {
+      importProgress.textContent = error.message || "The installed edition could not be opened.";
+    } finally {
+      readLocalEditionButton.disabled = !localEditionSelect.value || !currentChapter;
+    }
+  }
+
+  importEditionButton.addEventListener("click",function(){editionFile.click();});
+  editionFile.addEventListener("change",function(){installSelectedEditionFile(editionFile.files && editionFile.files[0]);});
+  localEditionSelect.addEventListener("change",function(){readLocalEditionButton.disabled=!localEditionSelect.value||!currentChapter;});
+  readLocalEditionButton.addEventListener("click",readInstalledEdition);
+  window.addEventListener("zuriel:study-database-ready",refreshInstalledEditions);
+  window.addEventListener("zuriel:study-database-updated",refreshInstalledEditions);
+  refreshInstalledEditions();
 
   function updateChapter(detail) {
     if (!detail || typeof detail.book !== "string" ||
