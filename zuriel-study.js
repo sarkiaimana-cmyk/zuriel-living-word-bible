@@ -2345,6 +2345,15 @@
       }
       try {
         localStorage.setItem(HIGHLIGHTS_KEY, JSON.stringify(all));
+        if (window.ZurielStudyDatabase) {
+          const reference = ref.book + " " + ref.chapter + ":" + ref.verse;
+          window.ZurielStudyDatabase.saveHighlight({
+            id:"verse-highlight|" + reference, reference:reference,
+            verseColor:String(record && record.verseColor || ""),
+            words:record && record.words && typeof record.words === "object" ? record.words : {},
+            wordTokens:record && record.wordTokens && typeof record.wordTokens === "object" ? record.wordTokens : {}
+          }).catch(function () {});
+        }
       } catch (error) {
         const status = document.getElementById("zurielHighlightStatus");
         if (status) status.textContent =
@@ -3004,6 +3013,12 @@
             });
             data.bookmarks = bookmarks;
             localStorage.setItem(key, JSON.stringify(data));
+            if (window.ZurielStudyDatabase) {
+              window.ZurielStudyDatabase.saveBookmark({
+                id:"scripture-bookmark|" + reference, title:reference,
+                reference:reference, text:selectedReference.text || "", type:"scripture"
+              }).catch(function () {});
+            }
           }
           document.getElementById("zurielBookmarkStatus").textContent =
             exists ? reference + " is already in My Saved Library." :
@@ -3034,6 +3049,16 @@
             updated: new Date().toISOString()
           };
           localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+          if (window.ZurielStudyDatabase) {
+            window.ZurielStudyDatabase.saveNote({
+              id:"verse-note|" + noteKey(selectedReference),
+              title:String(document.getElementById("zurielStudyTitle").value || "Verse study note"),
+              reference:selectedReference.book + " " + selectedReference.chapter + ":" + selectedReference.verse,
+              note:String(document.getElementById("zurielStudyNote").value || ""),
+              application:String(document.getElementById("zurielStudyApplication").value || ""),
+              text:[document.getElementById("zurielStudyNote").value,document.getElementById("zurielStudyApplication").value].filter(Boolean).join("\\n\\n")
+            }).catch(function () {});
+          }
           document.getElementById("zurielStudySaveStatus").textContent =
             "Your study has been saved on this device.";
         } catch (error) {
