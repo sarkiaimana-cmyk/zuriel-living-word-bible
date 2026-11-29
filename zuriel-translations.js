@@ -71,6 +71,14 @@
     statusNode.textContent = message;
   }
 
+  // Keep one active reading text in the reader. The offline KJV remains the
+  // fallback until a different authorised translation has actually loaded.
+  function setAlternateReaderActive(active) {
+    const kjvReader = document.getElementById("message");
+    if (kjvReader) kjvReader.hidden = Boolean(active);
+    panel.dataset.activeTranslation = active ? selectedVersionLabel || selectedProvider : "KJV";
+  }
+
   const style = node("style");
   style.textContent =
     "#zurielTranslationCompare{margin:16px 0;padding:13px;border:1px solid #cbd8d0;border-radius:13px;background:#f7faf7;color:#203a31}" +
@@ -80,6 +88,23 @@
     "#zurielTranslationCompare button{background:#193e32;color:#fff;font-weight:700}" +
     "#zurielTranslationCompare button:disabled{opacity:.5}" +
     "#zurielTranslationCompare .ztc-status{min-height:22px;font:600 13px/1.5 Arial,sans-serif;color:#315b48}" +
+    "#zurielTranslationCompare .ztc-import-rights{display:flex;gap:9px;align-items:flex-start;margin:9px 2px;padding:11px;border:1px solid #d8e4da;border-radius:10px;background:#f4faf5;color:#243d2d;font:12px/1.5 Arial,sans-serif}" +
+    "#zurielTranslationCompare .ztc-import-rights input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#176b4b}" +
+    "#zurielTranslationCompare .ztc-import-edition,#zurielTranslationCompare .ztc-load-local-edition{background:#176b4b;color:#fff}" +
+    "#zurielTranslationCompare .ztc-load-local-edition{background:#315e91}" +
+    "#zurielTranslationCompare .ztc-parallel-output,#zurielTranslationCompare .ztc-cross-search-output{margin:10px 0;padding:10px;border:1px solid #dce6de;border-radius:12px;background:#f8fbf8;color:#203a31}" +
+    "#zurielTranslationCompare .ztc-parallel-heading{margin:4px 0 10px;color:#176b4b;font:800 15px/1.4 Arial,sans-serif}" +
+    "#zurielTranslationCompare .ztc-parallel-verse,#zurielTranslationCompare .ztc-search-result{margin:8px 0;padding:11px;border:1px solid #e1e9e2;border-radius:10px;background:#fff}" +
+    "#zurielTranslationCompare .ztc-parallel-number{display:block;color:#176b4b;font:800 13px Arial,sans-serif}" +
+    "#zurielTranslationCompare .ztc-parallel-line,#zurielTranslationCompare .ztc-search-line{margin:7px 0;color:#24352a;font:14px/1.6 Georgia,serif;overflow-wrap:anywhere}" +
+    "#zurielTranslationCompare .ztc-parallel-label,#zurielTranslationCompare .ztc-search-reference{color:#315e91;font:800 11px/1.4 Arial,sans-serif}" +
+    "#zurielTranslationCompare .ztc-search-summary{color:#526158;font:700 12px/1.5 Arial,sans-serif}" +
+    "#zurielTranslationCompare .ztc-parallel-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}" +
+    "#zurielTranslationCompare .ztc-parallel-choice{display:flex;align-items:center;gap:7px;min-width:0;min-height:42px;padding:8px;border:1px solid #dce6de;border-radius:9px;background:#fff;color:#203a31;font:700 12px/1.4 Arial,sans-serif;overflow-wrap:anywhere}" +
+    "#zurielTranslationCompare .ztc-parallel-choice input{width:19px;height:19px;flex:0 0 19px;margin:0;accent-color:#176b4b}" +
+
+    "#zurielTranslationCompare input[type=file]{max-width:100%}" +
+
     "#zurielTranslationCompare .ztc-passage{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;margin:10px 0;background:#fff;border:1px solid #d9e1dc;border-radius:9px;font:16px/1.75 Georgia,serif;color:#203a31}" +
     "#zurielTranslationCompare .ztc-attribution{font:12px/1.55 Arial,sans-serif;color:#58675f;border-top:1px solid #d8e1da;padding-top:9px}" +
     "#zurielTranslationCompare .ztc-comparison{margin-top:14px;padding-top:12px;border-top:1px solid #d8e1dc}" +
@@ -95,7 +120,7 @@
   panel.id = "zurielTranslationCompare";
   const summary = node("summary", "", "🌐 Compare another Bible translation (online)");
   const note = node("p", "ztc-note",
-    "Offline availability: the complete 66-book KJV is stored on this device. Full 66-book downloads of other translations are not currently available. API.Bible can save only the currently viewed chapter for an authorised translation (refreshed within 14 days); YouVersion, NET Bible and ESV passages are online-only here unless a publisher-approved offline permission is explicitly returned. A version will not be shown as downloadable unless its provider confirms that permission.");
+    "Offline availability: the complete KJV is built in. You can also install a complete 66-book edition from a licensed Zuriel JSON edition file. Online provider passages remain subject to their individual publisher permissions; a catalogue listing does not grant offline storage rights.");
   const controls = node("div");
   const providerSelect = node("select");
   providerSelect.setAttribute("aria-label", "Choose online Bible translation provider");
@@ -128,6 +153,44 @@
   const downloadButton = node("button", "", "Save current chapter offline");
   downloadButton.type = "button";
   downloadButton.disabled = true;
+  const editionFile = node("input");
+  editionFile.type = "file";
+  editionFile.accept = ".json,application/json";
+  editionFile.hidden = true;
+  editionFile.setAttribute("aria-label", "Select a complete licensed Bible edition JSON file");
+  const editionRights = node("input");
+  editionRights.type = "checkbox";
+  editionRights.id = "zurielEditionRightsConfirmed";
+  const rightsLabel = node("label", "ztc-import-rights", "I have permission to store this entire edition offline and have checked its licence.");
+  rightsLabel.prepend(editionRights);
+  const importEditionButton = node("button", "ztc-import-edition", "Install a complete Bible edition");
+  importEditionButton.type = "button";
+  const importProgress = node("p", "ztc-status", "");
+  importProgress.setAttribute("role", "status");
+  importProgress.setAttribute("aria-live", "polite");
+  const localEditionSelect = node("select");
+  localEditionSelect.setAttribute("aria-label", "Choose a complete Bible edition installed offline");
+  localEditionSelect.hidden = true;
+  const localEditionPlaceholder = node("option", "", "Complete editions installed on this device");
+  localEditionPlaceholder.value = "";
+  localEditionSelect.appendChild(localEditionPlaceholder);
+  const readLocalEditionButton = node("button", "ztc-load-local-edition", "Read installed edition");
+  readLocalEditionButton.type = "button";
+  readLocalEditionButton.disabled = true;
+  const parallelVersionSelect = node("div","ztc-parallel-choices","");
+  parallelVersionSelect.setAttribute("role","group");
+  parallelVersionSelect.setAttribute("aria-label","Choose installed editions for parallel comparison");
+  const parallelButton = node("button","ztc-parallel-button","Compare this chapter across installed editions");
+  parallelButton.type = "button";
+  const parallelOutput = node("div","ztc-parallel-output","");
+  const crossSearchInput = node("input");
+  crossSearchInput.type = "search";
+  crossSearchInput.placeholder = "Search a word or phrase in installed editions";
+  crossSearchInput.setAttribute("aria-label","Search across installed Bible editions");
+  const crossSearchButton = node("button","ztc-cross-search","Search all installed editions");
+  crossSearchButton.type = "button";
+  const crossSearchOutput = node("div","ztc-cross-search-output","");
+
   const downloadProgress = node("p", "ztc-status", "");
   downloadProgress.setAttribute("role", "status");
   downloadProgress.setAttribute("aria-live", "polite");
@@ -137,6 +200,8 @@
   const attribution = node("p", "ztc-attribution", "");
   attribution.hidden = true;
   const comparison = node("section", "ztc-comparison", "");
+  comparison.hidden = true;
+  const comparisonInitialColumnsHidden = true;
   comparison.hidden = true;
   const compareButton = node("button", "ztc-compare-button", "Compare side-by-side with KJV");
   compareButton.type = "button";
@@ -150,22 +215,25 @@
   const selectedText = node("pre", "ztc-compare-text", "");
   selectedColumn.append(selectedHeading, selectedText);
   compareColumns.append(kjvColumn, selectedColumn);
+  compareColumns.hidden = comparisonInitialColumnsHidden;
   comparison.append(compareButton, compareColumns);
   compareButton.addEventListener("click", function () {
     compareColumns.hidden = !compareColumns.hidden;
     compareButton.textContent = compareColumns.hidden
-      ? "Compare side-by-side with KJV"
-      : "Hide side-by-side comparison";
+      ? "Compare with KJV"
+      : "Hide comparison";
   });
 
-  controls.append(providerSelect, offlineSelect, select, loadButton, downloadButton, downloadProgress, statusNode);
+  controls.append(providerSelect, offlineSelect, select, loadButton, downloadButton, downloadProgress, editionFile, rightsLabel, importEditionButton, importProgress, localEditionSelect, readLocalEditionButton, parallelVersionSelect, parallelButton, parallelOutput, crossSearchInput, crossSearchButton, crossSearchOutput, statusNode);
   output.append(passageHeading, passage, attribution, comparison);
-  panel.append(summary, note, controls, output);
+  // Controls may collapse; the selected translation text remains in the reader.
+  panel.append(summary, note, controls);
   const homeTranslationSlot = document.getElementById("zurielHomeTranslations");
   if (homeTranslationSlot) {
     summary.textContent = "Choose a translation, compare versions or manage offline downloads";
     panel.open = false;
     homeTranslationSlot.appendChild(panel);
+    homeTranslationSlot.appendChild(output);
   } else {
     reader.appendChild(panel);
     /* The home dashboard is mounted on DOMContentLoaded by zuriel-home.js. */
@@ -175,6 +243,7 @@
         summary.textContent = "Choose a translation, compare versions or manage offline downloads";
         panel.open = false;
         readyHomeSlot.appendChild(panel);
+        readyHomeSlot.appendChild(output);
       }
     }, { once: true });
   }
@@ -337,6 +406,217 @@
     }
   }
 
+  function editionBookId(name) {
+    return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  }
+
+  async function refreshInstalledEditions() {
+    if (!window.ZurielStudyDatabase) return [];
+    const previousCode = localEditionSelect.value;
+    try {
+      const versions = await window.ZurielStudyDatabase.listVersions();
+      const installed = versions.filter(function (v) {
+        return v && v.offlineComplete === true && Number(v.verseCount)>0 && (v.rightsVerified === true || v.rightsConfirmedByUser === true) && v.versionCode !== "KJV";
+      });
+      localEditionSelect.replaceChildren();
+      const placeholder = node("option","","Choose an installed complete edition");
+      placeholder.value = "";
+      localEditionSelect.appendChild(placeholder);
+      installed.forEach(function (v) {
+        const option = node("option","",String(v.versionCode) + " — " + String(v.versionName || v.versionCode) + " · " + Number(v.verseCount || 0).toLocaleString() + " verses");
+        option.value = v.versionCode;
+        localEditionSelect.appendChild(option);
+      });
+      localEditionSelect.hidden = installed.length === 0;
+      localEditionSelect.value = previousCode;
+      readLocalEditionButton.disabled = !localEditionSelect.value || !currentChapter;
+      return installed;
+    } catch (error) {
+      importProgress.textContent = "Installed editions could not be listed: " + error.message;
+      return [];
+    }
+  }
+
+  async function installedVersionOptions() {
+    if (!window.ZurielStudyDatabase) return [];
+    const versions = await window.ZurielStudyDatabase.listVersions();
+    return versions.filter(function(v){return v && v.offlineComplete === true && Number(v.verseCount)>0 && (v.rightsVerified === true || v.rightsConfirmedByUser === true);});
+  }
+
+  async function refreshParallelVersions() {
+    const previousCodes = new Set(selectedParallelCodes());
+    const installed = await installedVersionOptions();
+    parallelVersionSelect.replaceChildren();
+    installed.forEach(function(v){
+      const label=node("label","ztc-parallel-choice","");
+      const checkbox=node("input");
+      checkbox.type="checkbox";
+      checkbox.value=v.versionCode;
+      checkbox.checked=previousCodes.size ? previousCodes.has(v.versionCode) : v.versionCode==="KJV";
+      label.append(checkbox,document.createTextNode(" "+String(v.versionCode)+" — "+String(v.versionName||v.versionCode)));
+      parallelVersionSelect.appendChild(label);
+    });
+    parallelVersionSelect.hidden = installed.length < 2;
+    parallelButton.hidden = installed.length < 2;
+    crossSearchInput.hidden = installed.length === 0;
+    crossSearchButton.hidden = installed.length === 0;
+    return installed;
+  }
+
+  function selectedParallelCodes() {
+    return Array.from(parallelVersionSelect.querySelectorAll("input[type=checkbox]:checked")).map(function(o){return o.value;});
+  }
+
+  async function compareInstalledChapter() {
+    if(!currentChapter || !window.ZurielStudyDatabase) return;
+    const codes=selectedParallelCodes();
+    if(codes.length<2){parallelOutput.textContent="Select at least two complete editions, including KJV, for a parallel comparison.";return;}
+    parallelButton.disabled=true;
+    parallelOutput.textContent="Loading parallel Scripture text…";
+    try {
+      const rows=await window.ZurielStudyDatabase.getChapterTexts(editionBookId(currentChapter.book),currentChapter.chapter,codes);
+      if(!rows.length) throw new Error("No complete installed edition contains this chapter.");
+      const grouped=new Map();
+      rows.forEach(function(row){
+        if(!grouped.has(row.verseNumber))grouped.set(row.verseNumber,[]);
+        grouped.get(row.verseNumber).push(row);
+      });
+      parallelOutput.replaceChildren();
+      const heading=node("h4","ztc-parallel-heading",currentChapter.book+" "+currentChapter.chapter+" · "+codes.join(" / "));
+      parallelOutput.appendChild(heading);
+      Array.from(grouped.keys()).sort(function(a,b){return a-b;}).forEach(function(verseNo){
+        const article=node("article","ztc-parallel-verse","");
+        const number=node("strong","ztc-parallel-number",String(verseNo));
+        article.appendChild(number);
+        grouped.get(verseNo).sort(function(a,b){return codes.indexOf(a.versionCode)-codes.indexOf(b.versionCode);}).forEach(function(row){
+          const line=node("p","ztc-parallel-line","");
+          const label=node("strong","ztc-parallel-label",row.versionCode+" ");
+          line.append(label,document.createTextNode(row.text));
+          article.appendChild(line);
+        });
+        parallelOutput.appendChild(article);
+      });
+    } catch(error) { parallelOutput.textContent=error.message||"Parallel comparison could not be loaded."; }
+    finally { parallelButton.disabled=false; }
+  }
+
+  async function searchInstalledEditions() {
+    const term=String(crossSearchInput.value||"").trim();
+    if(term.length<3){crossSearchOutput.textContent="Enter at least three characters to search installed editions.";return;}
+    if(!window.ZurielStudyDatabase)return;
+    const codes=selectedParallelCodes();
+    crossSearchButton.disabled=true;
+    crossSearchOutput.textContent="Searching installed Bible editions…";
+    try {
+      const matches=await window.ZurielStudyDatabase.searchParallelVerseTexts(term,codes);
+      const books=await window.ZurielStudyDatabase.listBooks();
+      const names=new Map(books.map(function(b){return [b.bookId,b.bookName];}));
+      crossSearchOutput.replaceChildren();
+      if(!matches.length){crossSearchOutput.textContent="No matches found in the selected offline editions.";return;}
+      const summary=node("p","ztc-search-summary",matches.length+" matching verses across the selected editions");
+      crossSearchOutput.appendChild(summary);
+      matches.slice(0,100).forEach(function(match){
+        const article=node("article","ztc-search-result","");
+        const title=node("strong","ztc-search-reference",(names.get(match.bookId)||match.bookId)+" "+match.chapter+":"+match.verseNumber);
+        article.appendChild(title);
+        Object.keys(match.versions).sort().forEach(function(code){
+          const line=node("p","ztc-search-line","");
+          const label=node("strong","",code+" ");
+          line.append(label,document.createTextNode(match.versions[code]));
+          article.appendChild(line);
+        });
+        crossSearchOutput.appendChild(article);
+      });
+      if(matches.length>100)crossSearchOutput.appendChild(node("p","ztc-search-summary","Showing the first 100 results. Refine your search to narrow the list."));
+    } catch(error){crossSearchOutput.textContent=error.message||"Offline translation search failed.";}
+    finally{crossSearchButton.disabled=false;}
+  }
+
+  async function installSelectedEditionFile(file) {
+    if (!file) return;
+    if (!editionRights.checked) {
+      importProgress.textContent = "Please confirm that the licence permits a complete offline copy before installation.";
+      return;
+    }
+    if (!window.ZurielStudyDatabase || typeof window.ZurielStudyDatabase.importBibleEdition !== "function") {
+      importProgress.textContent = "The offline edition installer is unavailable. Update Zuriel and try again.";
+      return;
+    }
+    importEditionButton.disabled = true;
+    importProgress.textContent = "Checking the edition file and all 66 books…";
+    try {
+      const edition = JSON.parse(await file.text());
+      edition.rightsConfirmed = true;
+      const result = await window.ZurielStudyDatabase.importBibleEdition(edition,function(done,total) {
+        importProgress.textContent = "Installing " + resultLabel(edition) + ": " + done.toLocaleString() + " of " + total.toLocaleString() + " verses indexed…";
+      });
+      importProgress.textContent = result.versionName + " is installed for offline reading: all 66 books and " + result.verseCount.toLocaleString() + " verses verified.";
+      await refreshInstalledEditions();
+      await refreshParallelVersions();
+      localEditionSelect.value = result.versionCode;
+      readLocalEditionButton.disabled = !currentChapter;
+    } catch (error) {
+      importProgress.textContent = error.message || "The Bible edition could not be installed.";
+    } finally {
+      importEditionButton.disabled = false;
+      editionFile.value = "";
+    }
+  }
+
+  function resultLabel(edition) {
+    return String(edition && (edition.versionName || edition.versionCode) || "Bible edition");
+  }
+
+  async function readInstalledEdition() {
+    const code = String(localEditionSelect.value || "").toUpperCase();
+    if (code) { selectedVersionId = ""; selectedVersionLabel = ""; select.value = ""; loadButton.disabled = true; downloadButton.hidden = true; }
+    if (!code || !currentChapter || !window.ZurielStudyDatabase) {
+      importProgress.textContent = "Choose an installed edition and open a Bible chapter first.";
+      return;
+    }
+    readLocalEditionButton.disabled = true;
+    try {
+      const rows = await window.ZurielStudyDatabase.getOfflineEditionChapter(
+        editionBookId(currentChapter.book),currentChapter.chapter,code
+      );
+      if (!rows.length) throw new Error("This edition does not contain the selected chapter. No incomplete chapter has been shown.");
+      const versions = await window.ZurielStudyDatabase.listVersions();
+      const edition = versions.find(function(v){return v.versionCode===code;});
+      selectedVersionLabel = edition && edition.versionName || code;
+      selectedProvider = "local-edition";
+      const text = rows.map(function(row){return row.verseNumber + ". " + row.text;}).join("\\n");
+      passageHeading.textContent = currentChapter.book + " " + currentChapter.chapter + " — " + (edition && edition.versionName || code) + " (offline)";
+      passage.textContent = text;
+      passage.hidden = false;
+      const kjvReader = document.getElementById("message");
+      kjvText.textContent = kjvReader ? String(kjvReader.innerText || kjvReader.textContent || "").trim() : "Open the same chapter in the KJV Reader to display its text here.";
+      selectedHeading.textContent = currentChapter.book + " " + currentChapter.chapter + " — " + (edition && edition.versionName || code);
+      selectedText.textContent = text;
+      comparison.hidden = false;
+      compareColumns.hidden = true;
+      compareButton.textContent = "Compare with KJV";
+      attribution.textContent = [edition && edition.copyright,edition && edition.source,"Complete edition installed on this device."].filter(Boolean).join(" ");
+      attribution.hidden = false;
+      setAlternateReaderActive(true);
+      importProgress.textContent = "Reading " + code + " offline. " + rows.length + " verses loaded.";
+    } catch (error) {
+      importProgress.textContent = error.message || "The installed edition could not be opened.";
+    } finally {
+      readLocalEditionButton.disabled = !localEditionSelect.value || !currentChapter;
+    }
+  }
+
+  parallelButton.addEventListener("click",compareInstalledChapter);
+  crossSearchButton.addEventListener("click",searchInstalledEditions);
+  importEditionButton.addEventListener("click",function(){editionFile.click();});
+  editionFile.addEventListener("change",function(){installSelectedEditionFile(editionFile.files && editionFile.files[0]);});
+  localEditionSelect.addEventListener("change",function(){readLocalEditionButton.disabled=!localEditionSelect.value||!currentChapter;});
+  readLocalEditionButton.addEventListener("click",readInstalledEdition);
+  window.addEventListener("zuriel:study-database-ready",function(){refreshInstalledEditions();refreshParallelVersions();});
+  window.addEventListener("zuriel:study-database-updated",function(){refreshInstalledEditions();refreshParallelVersions();});
+  refreshInstalledEditions();
+  refreshParallelVersions();
+
   function updateChapter(detail) {
     if (!detail || typeof detail.book !== "string" ||
         !Number.isInteger(Number(detail.chapter)) || Number(detail.chapter) < 1) return;
@@ -347,10 +627,18 @@
     attribution.hidden = true;
     passage.textContent = "";
     passageHeading.textContent = "";
-    if (panel.open) {
-      loadButton.disabled = !selectedVersionId;
-      status("Ready to compare " + currentChapter.book + " " + currentChapter.chapter +
-        ". Select an authorised version and load it when you choose.");
+    comparison.hidden = true;
+    compareColumns.hidden = true;
+    readLocalEditionButton.disabled = !localEditionSelect.value;
+    if (selectedVersionId) {
+      loadButton.disabled = false;
+      loadPassage();
+    } else if (localEditionSelect.value) {
+      readInstalledEdition();
+    } else {
+      setAlternateReaderActive(false);
+      if (panel.open) status("Ready to read " + currentChapter.book + " " + currentChapter.chapter +
+        " in the offline KJV. Choose another version when you want to switch.");
     }
   }
 
@@ -677,8 +965,9 @@
       " — " + ((payload.version && (payload.version.abbreviation || payload.version.title)) || selectedVersionLabel || "Selected translation");
     selectedText.textContent = selectedProvider === "net-bible" ? item.content + "\n\n(NET)" : item.content;
     comparison.hidden = false;
-    compareColumns.hidden = false;
-    compareButton.textContent = "Hide side-by-side comparison";
+    compareColumns.hidden = true;
+    compareButton.textContent = "Compare with KJV";
+    setAlternateReaderActive(true);
     if (selectedProvider === "net-bible" || selectedProvider === "esv") {
       attribution.replaceChildren();
       attribution.appendChild(document.createTextNode(copyright + " "));
@@ -812,6 +1101,7 @@
   }
 
   providerSelect.addEventListener("change", function () {
+    localEditionSelect.value = "";
     requestSequence++;
     if (activeController) activeController.abort();
     activeController = null;
@@ -832,12 +1122,16 @@
     passage.hidden = true;
     attribution.hidden = true;
     passage.textContent = "";
+    comparison.hidden = true;
+    compareColumns.hidden = true;
+    setAlternateReaderActive(false);
     status("Checking " + (selectedProvider === "youversion" ? "YouVersion" : "API.Bible") +
       " when you open the comparison list. The offline KJV remains available.");
     if (panel.open) loadVersions();
   });
 
   select.addEventListener("change", function () {
+    localEditionSelect.value = "";
     requestSequence++;
     if (activeController) activeController.abort();
     activeController = null;
@@ -848,6 +1142,9 @@
     passage.hidden = true;
     attribution.hidden = true;
     passage.textContent = "";
+    comparison.hidden = true;
+    compareColumns.hidden = true;
+    setAlternateReaderActive(false);
     status(selectedVersionId
       ? "Selected version. Choose Load this chapter when you are ready."
       : "Choose an authorised English Bible version.");
@@ -868,6 +1165,9 @@
     loadButton.disabled = !selectedVersionId || !currentChapter;
     passage.hidden = true;
     attribution.hidden = true;
+    comparison.hidden = true;
+    compareColumns.hidden = true;
+    setAlternateReaderActive(false);
     status("Offline translation selected. Open a chapter and tap Load this chapter to read the saved copy.");
   });
 

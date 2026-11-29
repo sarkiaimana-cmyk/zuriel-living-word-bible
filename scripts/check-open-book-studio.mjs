@@ -109,6 +109,9 @@ if (!worker.includes('"./zuriel-interface-corrections.js"')) failures.push("Offl
 if (!packaging.includes('"zuriel-interface-corrections.js"')) failures.push("Android web packaging omits the interface corrections.");
 try { new Function(corrections); } catch (error) { failures.push("Interface correction JavaScript must parse: " + error.message); }
 if (!/openGloryVerse: function[\s\S]*?ZurielHomeNavigate\("library"\)[\s\S]*?openPage\("affirmation"\)/.test(library)) failures.push("Reader-launched Glory Verse Studio must reveal the Library section before opening the studio.");
+if (!home.includes("window.ZurielHomeGetCurrentSection = function () { return currentSection; };")) failures.push("Home must expose the active section so background card preparation can restore it.");
+if (!library.includes("window.ZurielHomeGetCurrentSection()") || !library.includes("window.ZurielHomeNavigate(previousSection);")) failures.push("Preparing a Home/Reader card must restore the exact screen instead of leaving My Saved Library open.");
+if (!home.includes('document.querySelector(nativeGallery ? "#zgsSaveImage" : "#zgsDownloadImage")')) failures.push("Android Download to phone must invoke the native Gallery save; browser fallback must use PNG Downloads.");
 if (!prWorkflow.includes("node scripts/check-open-book-studio.mjs")) failures.push("PR validation does not run the studio checker.");
 if (!androidWorkflow.includes("node scripts/check-open-book-studio.mjs")) failures.push("Android validation does not run the studio checker.");
 // Home-card integration: WHO HE IS revelations must retain their identity
@@ -122,8 +125,8 @@ if (!home.includes('title: "My Helper", reference: "Hebrews 13:6"')) failures.pu
 if (!home.includes('id="zurielOpenBookSaveCard"')) failures.push("Home open-book card has a direct save action.");
 if (!home.includes('id="zurielOpenBookSavedCards"')) failures.push("Home open-book card has a direct saved-cards destination.");
 if (!home.includes('id="zurielOpenBookDownloadCard"')) failures.push("The Home open-book card must expose a direct Download Open Book Card button.");
-if (!home.includes('document.querySelector("#zgsDownloadImage")') || !home.includes("downloadButton.click();")) failures.push("The Home download action must trigger the actual PNG download control.");
-if (!home.includes("Your open-book card PNG was sent to your device Downloads.")) failures.push("The Home download action must report its download result clearly.");
+if (!home.includes('document.querySelector(nativeGallery ? "#zgsSaveImage" : "#zgsDownloadImage")') || !home.includes("exportButton.click();")) failures.push("The Home download action must save directly to Android Gallery and use Downloads only as the browser fallback.");
+if (!home.includes("Your open-book card has been saved to your phone Gallery.") || !home.includes("Your open-book card PNG was sent to your device Downloads.")) failures.push("The Home download action must report the confirmed Gallery save or browser Downloads fallback.");
 if (!home.includes('document.querySelector("#zgsSaveImage")')) failures.push("Home save action must invoke the PNG image export, not the My Library draft-save control.");
 if (!home.includes("saveImageButton.click();")) failures.push("Home save action must trigger the actual image-to-Gallery export.");
 if (!home.includes("window.ZurielMedia.isAvailable()") || !home.includes("window.ZurielMedia.saveImage")) failures.push("Home save action must require the native Android Gallery bridge.");

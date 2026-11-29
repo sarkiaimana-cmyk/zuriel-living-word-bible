@@ -607,12 +607,42 @@
 
     box.textContent = "Loading " + id + " lexicon...";
     try {
-      const data = await fetchStudyJson(LEXICON_API + id + ".json");
-      if (requestId !== lexiconRequest) return;
-      const entry = data.entry;
-      if (!entry || !Array.isArray(entry.senses) || !entry.senses.length) {
-        throw new Error("No verified lexicon senses were returned for " + id + ".");
+      let entry = null;
+      const database = window.ZurielStudyDatabase;
+      if (database && typeof database.getLexiconEntry === "function") {
+        const saved = await database.getLexiconEntry(id);
+        if (saved && Array.isArray(saved.senses) && saved.senses.length) entry = saved;
       }
+      if (!entry) {
+        const data = await fetchStudyJson(LEXICON_API + id + ".json");
+        if (requestId !== lexiconRequest) return;
+        entry = data && data.entry;
+        if (!entry || !Array.isArray(entry.senses) || !entry.senses.length || String(entry.id || "").toUpperCase() !== id) {
+          throw new Error("No matching STEPBible lexicon entry was returned for " + id + ".");
+        }
+        if (database && typeof database.saveLexiconEntry === "function") {
+          const firstSense = entry.senses[0] || {};
+          const definitions = entry.senses.map(function (sense) {
+            return [sense.gloss || "", sense.definition || ""].filter(Boolean).join(": ");
+          }).filter(Boolean);
+          await database.saveLexiconEntry({
+            strongsId:id,
+            language:String(entry.language || ""),
+            lemma:String(firstSense.lemma || ""),
+            transliteration:String(firstSense.transliteration || ""),
+            gloss:String(firstSense.gloss || ""),
+            definition:definitions.join("\\n\\n"),
+            senses:entry.senses,
+            source:"STEPBible TBESH/TBESG via Free Use Bible API",
+            sourceLabel:"STEPBible.org / Tyndale House, Cambridge",
+            sourceUrl:"https://github.com/STEPBible/STEPBible-Data",
+            licenseReference:"CC BY 4.0 — attribution required; adapted by Free Use Bible API",
+            verified:true,
+            importedAt:new Date().toISOString()
+          });
+        }
+      }
+      if (requestId !== lexiconRequest) return;
 
       box.replaceChildren();
       const heading = document.createElement("h3");
@@ -2345,6 +2375,19 @@
       }
       try {
         localStorage.setItem(HIGHLIGHTS_KEY, JSON.stringify(all));
+        if (window.ZurielStudyDatabase) {
+          const reference = ref.book + " " + ref.chapter + ":" + ref.verse;
+          const hasHighlight = Boolean(record && (record.verseColor || Object.keys(record.words || {}).length));
+          const databaseSave = hasHighlight
+            ? window.ZurielStudyDatabase.saveHighlight({
+                id:"verse-highlight|" + reference, reference:reference,
+                verseColor:String(record.verseColor || ""),
+                words:record.words && typeof record.words === "object" ? record.words : {},
+                wordTokens:record.wordTokens && typeof record.wordTokens === "object" ? record.wordTokens : {}
+              })
+            : window.ZurielStudyDatabase.deleteRecord("highlights","verse-highlight|" + reference);
+          databaseSave.catch(function () {});
+        }
       } catch (error) {
         const status = document.getElementById("zurielHighlightStatus");
         if (status) status.textContent =
@@ -3004,6 +3047,12 @@
             });
             data.bookmarks = bookmarks;
             localStorage.setItem(key, JSON.stringify(data));
+            if (window.ZurielStudyDatabase) {
+              window.ZurielStudyDatabase.saveBookmark({
+                id:"scripture-bookmark|" + reference, title:reference,
+                reference:reference, text:selectedReference.text || "", type:"scripture"
+              }).catch(function () {});
+            }
           }
           document.getElementById("zurielBookmarkStatus").textContent =
             exists ? reference + " is already in My Saved Library." :
@@ -3034,6 +3083,16 @@
             updated: new Date().toISOString()
           };
           localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+          if (window.ZurielStudyDatabase) {
+            window.ZurielStudyDatabase.saveNote({
+              id:"verse-note|" + noteKey(selectedReference),
+              title:String(document.getElementById("zurielStudyTitle").value || "Verse study note"),
+              reference:selectedReference.book + " " + selectedReference.chapter + ":" + selectedReference.verse,
+              note:String(document.getElementById("zurielStudyNote").value || ""),
+              application:String(document.getElementById("zurielStudyApplication").value || ""),
+              text:[document.getElementById("zurielStudyNote").value,document.getElementById("zurielStudyApplication").value].filter(Boolean).join("\n\n")
+            }).catch(function () {});
+          }
           document.getElementById("zurielStudySaveStatus").textContent =
             "Your study has been saved on this device.";
         } catch (error) {

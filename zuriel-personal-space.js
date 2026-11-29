@@ -16,7 +16,13 @@
   function btn(label,fn,cls){const b=el("button",cls||"",label);b.type="button";b.addEventListener("click",fn);return b;}
   function dateLabel(value){try{return new Date(value).toLocaleString();}catch(e){return "Saved entry";}}
   function status(message){const n=root&&root.querySelector("#zpsStatus");if(n)n.textContent=message;}
-  function addEntry(key,entry){let all;try{all=read(key);}catch(error){status(error.message);return false;}all.unshift(entry);if(!write(key,all.slice(0,300))){status("Device storage is unavailable. Your entry was not saved.");return false;}return true;}
+  function addEntry(key,entry){let all;try{all=read(key);}catch(error){status(error.message);return false;}all.unshift(entry);if(!write(key,all.slice(0,300))){status("Device storage is unavailable. Your entry was not saved.");return false;}
+    if(window.ZurielStudyDatabase){
+      const payload={id:String(entry.id),title:String(entry.title||""),reference:String(entry.reference||""),text:String(entry.text||""),createdAt:entry.createdAt||new Date().toISOString(),entryType:entry.entryType||"prayer"};
+      const save=key===NOTES?window.ZurielStudyDatabase.saveNote(payload):key===PRAYERS?window.ZurielStudyDatabase.savePrayer(payload):null;
+      if(save&&typeof save.catch==="function")save.catch(function(){status("Your entry remains in the existing on-device journal; database copy could not be updated.");});
+    }
+    return true;}
   function render(){
     if(!root)return;
     const panel=root.querySelector("#zpsPanel");panel.replaceChildren();
@@ -33,7 +39,7 @@
     card.append(el("p","zps-date",dateLabel(item.createdAt)),el("h3","",item.title||"Personal note"));
     if(item.reference)card.append(el("p","zps-reference",item.reference));
     card.append(el("p","zps-copy",item.text||""));
-    card.appendChild(btn("Delete",()=>{if(!confirm("Delete this saved entry from this device?"))return;let all;try{all=read(key);}catch(error){status(error.message);return;}const next=all.filter(x=>x.id!==item.id);if(!write(key,next)){status("Device storage is unavailable. Your entry was not deleted.");return;}render();status("Entry deleted from this device.");},"zps-delete"));
+    card.appendChild(btn("Delete",()=>{if(!confirm("Delete this saved entry from this device?"))return;let all;try{all=read(key);}catch(error){status(error.message);return;}const next=all.filter(x=>x.id!==item.id);if(!write(key,next)){status("Device storage is unavailable. Your entry was not deleted.");return;}if(window.ZurielStudyDatabase){const store=key===NOTES?"studyNotes":key===PRAYERS?"personalPrayers":"";if(store)window.ZurielStudyDatabase.deleteRecord(store,String(item.id)).catch(function(){status("The entry was deleted from the original journal; the database copy could not be synchronized.");});}render();status("Entry deleted from this device.");},"zps-delete"));
     return card;
   }
   function renderInsights(panel){
@@ -86,6 +92,16 @@
           if(match[3]&&window.selectBibleVerse)window.selectBibleVerse(Number(match[3]));
           status("Opened "+item.reference+".");
         }catch(error){status("Could not open "+item.reference+".");}
+      },"zps-small"));
+      card.appendChild(btn("Remove bookmark",()=>{
+        if(!confirm("Remove this bookmark from this device?"))return;
+        try{
+          const latest=JSON.parse(localStorage.getItem("zuriel_personal_library_v1")||"{}");
+          latest.bookmarks=(Array.isArray(latest.bookmarks)?latest.bookmarks:[]).filter(saved=>saved.reference!==item.reference);
+          localStorage.setItem("zuriel_personal_library_v1",JSON.stringify(latest));
+          if(window.ZurielStudyDatabase)window.ZurielStudyDatabase.deleteRecord("bookmarks","scripture-bookmark|"+item.reference).catch(function(){status("Bookmark removed from the original library; database copy could not be synchronized.");});
+          status("Bookmark removed from this device.");render();
+        }catch(error){status("Could not remove the bookmark. Your saved data has not been changed.");}
       },"zps-small"));
       panel.appendChild(card);
     });

@@ -528,6 +528,30 @@
       color:inherit !important;
     }
 
+
+    /* Phone-first book selector: counter earlier legacy !important rules. */
+    #zurielGridNavigator .zgn-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:7px !important; }
+    #zurielGridNavigator .zgn-choice.zgn-book { min-height:53px !important;font-size:13px !important; }
+    #zurielGridNavigator .zgn-choice[aria-pressed="true"] { background:#0875ed !important;color:#fff !important;border:2px solid #005ec9 !important; }
+    #zurielGridNavigator .zgn-tab[aria-selected="true"] { background:#0875ed !important;color:#fff !important;border:0 !important; }
+    /* Selected-verse panel becomes a compact bottom sheet instead of blocking the page. */
+    #zurielVerseActions {
+      left:8px !important;right:8px !important;bottom:calc(8px + env(safe-area-inset-bottom)) !important;
+      top:auto !important;width:auto !important;max-width:none !important;max-height:min(44vh,360px) !important;
+      padding:10px !important;gap:6px !important;border-radius:14px !important;
+      background:#f8fafc !important;color:#172b43 !important;box-shadow:0 8px 30px #172b4333 !important;
+      overflow-y:auto !important;overscroll-behavior:contain !important;
+    }
+    #zurielVerseActions p { color:#34465a !important;font-size:12px !important; }
+    #zurielVerseActions button { width:auto !important;flex:1 1 calc(50% - 6px) !important;min-height:42px !important;padding:8px !important;background:#173d70 !important;color:#fff !important;border:1px solid #173d70 !important; }
+    #zurielVerseActions .zuriel-action-group summary { color:#173d70 !important; }
+    #zurielVerseActions .zuriel-action-group { background:#fff !important;color:#172b43 !important;border:1px solid #d7e0ec !important;border-radius:10px !important;padding:6px !important; }
+    #zurielVerseActions .zuriel-action-group button { flex-basis:calc(50% - 6px) !important; }
+    /* Study Space cards must never use dark ink on a dark surface. */
+    #zurielPersonalSpace,#zurielPersonalSpace * { text-shadow:none !important; }
+    #zurielPersonalSpace :is(h1,h2,h3,h4,p,li,label,summary,span,strong) { color:#172b43 !important; }
+    #zurielPersonalSpace :is(article,section,.card,.study-card,.study-section) { background:#fff !important;color:#172b43 !important;border-color:#d9e2ec !important; }
+    @media(max-width:420px) { #zurielGridNavigator .zgn-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; } }
   `;
   document.head.appendChild(css);
 

@@ -34,6 +34,9 @@ jobs:
       - name: Verify complete offline KJV corpus counts
         run: node scripts/check-kjv-corpus-counts.mjs
 
+      - name: Validate normalized offline study database and design
+        run: npm run study:database-check
+
       - name: Validate secure online translation reader
         run: node scripts/check-translations-reader.mjs
 
@@ -101,6 +104,10 @@ jobs:
         run: node scripts/test-study-resource-cache.mjs
       - name: Validate reader navigation and selected verses
         run: node scripts/check-reader-navigation.mjs
+      - name: Validate redesigned abbreviated passage selector
+        run: node scripts/check-passage-selector-design.mjs
+      - name: Validate compact reader and Study Space corrections
+        run: node scripts/check-reader-interface-fixes.mjs
       - name: Validate Recently Opened reading history
         run: node scripts/check-recent-history.mjs
       - name: Test exact KJV original-word linking
