@@ -1016,6 +1016,11 @@ function saveReadingPosition(book, chapter, verse) {
   try {
     const position = { book: book, chapter: chapter, verse: savedVerse };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(position));
+    if (window.ZurielStudyDatabase) {
+      window.ZurielStudyDatabase.saveReadingProgress({
+        id:"current", book:String(book), chapter:Number(chapter), verse:savedVerse
+      }).catch(function () {});
+    }
     try {
       const history = JSON.parse(localStorage.getItem("zurielReadingHistory_v1") || "[]");
       const list = Array.isArray(history) ? history : [];
