@@ -82,7 +82,7 @@
     return dbPromise;
   }
   function bookRows() {
-    const books = Array.isArray(root.bibleBooks) ? root.bibleBooks : [];
+    const books = Array.isArray(root.bibleBooks) ? root.bibleBooks : (typeof bibleBooks !== "undefined" && Array.isArray(bibleBooks) ? bibleBooks : []);
     return books.map(function (book, index) {
       const bookId = String(book.name || "").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
       return { bookId:bookId, bookName:book.name, testament:index < 39 ? "Old Testament" : "New Testament", bookOrder:index + 1, chapterCount:Number(book.chapters) || 0 };
