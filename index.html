@@ -945,6 +945,11 @@ async function loadKJV() {
     }
 
     bibleText = data;
+    if (window.ZurielStudyDatabase && typeof window.ZurielStudyDatabase.importKJVCorpus === "function") {
+      window.ZurielStudyDatabase.importKJVCorpus(data, bibleBooks, bookCodes).catch(function () {
+        // The original validated KJV reader remains available if the optional search index cannot be built.
+      });
+    }
     return bibleText;
   })();
 
