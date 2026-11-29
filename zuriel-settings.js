@@ -354,7 +354,7 @@
             <article><strong>BibleVersions</strong><span>Primary key: versionCode</span><small>Edition name, source, rights and download state.</small></article>
             <article><strong>BibleBooks</strong><span>Primary key: bookId</span><small>Canonical order, testament and chapter count.</small></article>
             <article><strong>VerseTexts</strong><span>Composite key: verseId + versionCode</span><small>One verse can hold parallel text rows for multiple editions.</small></article>
-            <article><strong>LexiconEntries</strong><span>Primary key: strongsId</span><small>Hebrew and Greek lemma records; source and verification state.</small></article>
+            <article><strong>LexiconEntries</strong><span>Primary key: strongsId</span><small>Curated lemma lookup records with source and verification state; not a full lexicon.</small></article>
             <article><strong>VerseWordMappings</strong><span>Primary key: mappingId</span><small>Exact verse, edition, word position and verified Strong’s entry.</small></article>
             <article><strong>StudyNotes</strong><span>Primary key: id</span><small>Personal observations, study notes and application.</small></article>
             <article><strong>Highlights</strong><span>Primary key: id</span><small>Verse and word highlight colours.</small></article>
@@ -392,7 +392,7 @@
         [overview.bookCount, "Canonical Bible books"],
         [catalogue.length, "Translation catalogue entries"],
         [counts.verseTexts || 0, "Stored verse texts"],
-        [counts.lexiconEntries || 0, "Lexicon records"]
+        [counts.lexiconEntries || 0, "Curated lexicon index records"]
       ].forEach(function (item) {
         const tile = document.createElement("div");
         tile.className = "zuriel-db-stat";
@@ -406,7 +406,7 @@
       tables.replaceChildren();
       const labels = {
         bibleVersions:"Bible text versions", bibleBooks:"Canonical books",
-        verseTexts:"Multi-version verse texts", lexiconEntries:"Hebrew / Greek lexicon entries",
+        verseTexts:"Multi-version verse texts", lexiconEntries:"Curated Hebrew / Greek index records",
         verseWordMappings:"Verse-to-word mappings", studyNotes:"Personal study notes",
         highlights:"Verse highlights", bookmarks:"Bookmarks", personalPrayers:"Personal prayers",
         readingProgress:"Reading progress records"
