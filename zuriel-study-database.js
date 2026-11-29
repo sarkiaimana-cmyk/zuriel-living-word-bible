@@ -13,7 +13,7 @@
     "personalPrayers", "readingProgress"
   ];
   const VERSION_SEEDS = [
-    { versionCode:"KJV", versionName:"King James Version", source:"Bundled KJV corpus", status:"offline-ready", offlineComplete:true },
+    { versionCode:"KJV", versionName:"King James Version", source:"Bundled KJV corpus", status:"offline-ready", offlineComplete:true, rightsVerified:true },
     { versionCode:"GNT", versionName:"Good News Translation", source:"Provider access pending verification", status:"not-installed", offlineComplete:false },
     { versionCode:"AMP", versionName:"Amplified Bible", source:"Provider access; offline rights not confirmed", status:"not-installed", offlineComplete:false },
     { versionCode:"LB", versionName:"Living Bible", source:"Exact edition and rights pending verification", status:"not-installed", offlineComplete:false },
