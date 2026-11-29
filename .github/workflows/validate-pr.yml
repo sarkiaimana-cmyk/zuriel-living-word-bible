@@ -34,6 +34,9 @@ jobs:
       - name: Verify complete offline KJV corpus counts
         run: node scripts/check-kjv-corpus-counts.mjs
 
+      - name: Validate normalized offline study database and design
+        run: npm run study:database-check
+
       - name: Validate secure online translation reader
         run: node scripts/check-translations-reader.mjs
 
