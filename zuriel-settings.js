@@ -395,7 +395,7 @@
         [overview.bookCount, "Canonical Bible books"],
         [catalogue.length, "Translation catalogue entries"],
         [counts.verseTexts || 0, "Stored verse texts"],
-        [counts.lexiconEntries || 0, "Curated lexicon index records"]
+        [counts.lexiconEntries || 0, "Sourced lexicon entries cached on device"]
       ].forEach(function (item) {
         const tile = document.createElement("div");
         tile.className = "zuriel-db-stat";
