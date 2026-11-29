@@ -416,7 +416,7 @@
     try {
       const versions = await window.ZurielStudyDatabase.listVersions();
       const installed = versions.filter(function (v) {
-        return v && v.offlineComplete === true && (v.rightsVerified === true || v.rightsConfirmedByUser === true) && v.versionCode !== "KJV";
+        return v && v.offlineComplete === true && Number(v.verseCount)>0 && (v.rightsVerified === true || v.rightsConfirmedByUser === true) && v.versionCode !== "KJV";
       });
       localEditionSelect.replaceChildren();
       const placeholder = node("option","","Choose an installed complete edition");
