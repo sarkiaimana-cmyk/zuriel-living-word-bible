@@ -24,6 +24,10 @@ assert.ok(database.includes('keyPath:["verseId","versionCode"]'), "Verse texts m
 assert.ok(database.includes("getParallelVerseTexts"), "Parallel version lookup API is required.");
 assert.ok(database.includes("getChapterTexts"), "Chapter retrieval must support multiple stored editions.");
 assert.ok(database.includes("searchParallelVerseTexts"), "Cross-translation search API is required.");
+assert.ok(database.includes("searchLexiconEntries"), "Lexicon search API is required.");
+assert.ok(database.includes("getWordMappings"), "Verified verse-word mapping retrieval is required.");
+assert.ok(database.includes("deleteRecord:async function"), "Personal record deletion must synchronize with the normalized database.");
+assert.ok(database.includes('versionCode:"KJV", versionName:"King James Version"') && database.includes("rightsVerified:true"), "The bundled KJV must be available to the parallel comparison catalogue.");
 assert.ok(database.includes("importKJVCorpus"), "The validated bundled KJV corpus must populate normalized verse text rows.");
 assert.ok(database.includes("importBibleEdition"), "A validated full-edition installer must be available.");
 assert.ok(database.includes('edition.offlineStorageAllowed !== true'), "The importer must require explicit offline-storage rights.");
