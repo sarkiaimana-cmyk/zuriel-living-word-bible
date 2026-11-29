@@ -146,6 +146,8 @@
   attribution.hidden = true;
   const comparison = node("section", "ztc-comparison", "");
   comparison.hidden = true;
+  const comparisonInitialColumnsHidden = true;
+  comparison.hidden = true;
   const compareButton = node("button", "ztc-compare-button", "Compare side-by-side with KJV");
   compareButton.type = "button";
   const compareColumns = node("div", "ztc-compare-columns", "");
@@ -158,6 +160,7 @@
   const selectedText = node("pre", "ztc-compare-text", "");
   selectedColumn.append(selectedHeading, selectedText);
   compareColumns.append(kjvColumn, selectedColumn);
+  compareColumns.hidden = comparisonInitialColumnsHidden;
   comparison.append(compareButton, compareColumns);
   compareButton.addEventListener("click", function () {
     compareColumns.hidden = !compareColumns.hidden;
