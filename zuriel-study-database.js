@@ -127,6 +127,24 @@
         if (!item) return;
         bookmarks.put({ id:String(item.id || makeId("bookmark")), title:String(item.title || "Saved Scripture"), reference:String(item.reference || ""), text:String(item.text || ""), createdAt:item.createdAt || new Date().toISOString(), migratedFrom:"zuriel_personal_library_v1" });
       });
+      let verseNotes = {};
+      let verseHighlights = {};
+      try { verseNotes = JSON.parse(root.localStorage.getItem("zuriel-verse-study-notes-v1") || "{}") || {}; } catch (error) {}
+      try { verseHighlights = JSON.parse(root.localStorage.getItem("zuriel-word-highlights-v1") || "{}") || {}; } catch (error) {}
+      if (verseNotes && typeof verseNotes === "object" && !Array.isArray(verseNotes)) {
+        Object.keys(verseNotes).forEach(function (referenceKey) {
+          const item = verseNotes[referenceKey];
+          if (!item || typeof item !== "object") return;
+          notes.put({ id:"verse-note|" + referenceKey, title:String(item.title || "Verse study note"), reference:referenceKey.replace(/\\|/g, " "), text:[item.note || "", item.application || ""].filter(Boolean).join("\\n\\n"), note:String(item.note || ""), application:String(item.application || ""), updatedAt:item.updated || new Date().toISOString(), migratedFrom:"zuriel-verse-study-notes-v1" });
+        });
+      }
+      if (verseHighlights && typeof verseHighlights === "object" && !Array.isArray(verseHighlights)) {
+        Object.keys(verseHighlights).forEach(function (referenceKey) {
+          const item = verseHighlights[referenceKey];
+          if (!item || typeof item !== "object") return;
+          tx.objectStore("highlights").put({ id:"verse-highlight|" + referenceKey, reference:referenceKey.replace(/\\|/g, " "), verseColor:String(item.verseColor || ""), words:item.words && typeof item.words === "object" ? item.words : {}, wordTokens:item.wordTokens && typeof item.wordTokens === "object" ? item.wordTokens : {}, createdAt:new Date().toISOString(), migratedFrom:"zuriel-word-highlights-v1" });
+        });
+      }
       let position = null;
       try { position = JSON.parse(root.localStorage.getItem("zurielLastReadingPosition") || "null"); } catch (error) {}
       if (position && position.book && Number(position.chapter) > 0) {
