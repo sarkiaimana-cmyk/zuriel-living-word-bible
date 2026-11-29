@@ -631,6 +631,90 @@ footer {
 #zurielBottomNavigation button.active {background:#e8cf91;color:#10213d}
 body {padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 @media(max-width:360px){#zurielBottomNavigation{gap:0}#zurielBottomNavigation button{font-size:8px;padding-left:0;padding-right:0}#zurielBottomNavigation button span{font-size:16px}}
+
+
+/* Accessibility correction: remove decorative dark/gradient surfaces.
+   Keep Scripture and study content on clean white with high-contrast text. */
+:root {
+  color-scheme: light;
+  --zuriel-page: #ffffff;
+  --zuriel-surface: #ffffff;
+  --zuriel-text: #171717;
+  --zuriel-muted: #4b4b4b;
+  --zuriel-border: #dedede;
+  --zuriel-control: #f5f5f5;
+  --zuriel-accent: #333333;
+}
+html, body, main { background:#fff !important; color:#171717 !important; }
+header, footer {
+  background:#fff !important;
+  color:#171717 !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+header p, footer p, header h1, footer * { color:#171717 !important; }
+.card, .continue-card, #bibleReader, #bibleSearch,
+#zurielReadingTools, #zurielReadingProgress,
+#zurielVerseActions, #zurielStudyPanel,
+#zurielStudyCentre, #zurielStudyCenter {
+  background:#fff !important;
+  color:#171717 !important;
+  border-color:#dedede !important;
+  box-shadow:none !important;
+}
+h1, h2, h3, h4, p, label, li, summary, small, strong, em,
+.study-hint, #readerStatus, #bibleSearch label,
+#zurielReadingProgress p, #zurielReadingTools .reading-tools-label,
+#zurielVerseActions p, #zurielStudyPanel > p {
+  color:#171717 !important;
+}
+button, #zurielBottomNavigation button, #zurielVerseActions button,
+#zurielReadingTools button {
+  background:#f3f3f3 !important;
+  color:#171717 !important;
+  border:1px solid #bdbdbd !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+}
+button:disabled { color:#666 !important; background:#eee !important; }
+#zurielBottomNavigation {
+  background:#fff !important;
+  color:#171717 !important;
+  border-top:1px solid #ccc !important;
+  box-shadow:none !important;
+}
+#zurielBottomNavigation button.active {
+  background:#e8e8e8 !important;
+  color:#111 !important;
+}
+#zurielVerseActions .zuriel-action-group,
+#zurielVerseActions .zuriel-action-group summary,
+#zurielVerseActions .zuriel-verse-action,
+#zurielVerseActions #zurielStudyPanel {
+  background:#fff !important;
+  color:#171717 !important;
+  border-color:#ccc !important;
+}
+input, textarea, select {
+  background:#fff !important;
+  color:#171717 !important;
+  border:1px solid #999 !important;
+}
+a { color:#174ea6 !important; }
+#message .verse, #bibleReader #message .verse {
+  background:#fff !important;
+  color:#171717 !important;
+}
+#message .verse strong, #bibleReader #message .verse strong {
+  color:#444 !important;
+}
+.verse.zuriel-nav-highlight, .verse.zuriel-selected-verse,
+.verse.zuriel-search-highlight {
+  background:#f1f1f1 !important;
+  border-left:3px solid #555 !important;
+}
+* { text-shadow:none !important; }
+
 </style>
 </head>
 
