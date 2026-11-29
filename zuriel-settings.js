@@ -341,6 +341,9 @@
     </ul>
     <p style="line-height:1.65;">These acknowledgements identify translation rights holders and are not themselves permission to reproduce or redistribute copyrighted text. Version availability, quotation, comparison, and downloads depend on the actual licences granted to Zuriel and the user, and the copyright notice returned with each passage must be retained.</p>
     <p style="font:12px/1.6 Arial,sans-serif;">Publisher rights and notices may change. Zuriel will display the provider-supplied copyright and promotional notices alongside passages when required.</p>
+    <h3 style="color:#e6c77b;">Original-language study data</h3>
+    <p style="line-height:1.65;">The current curated Hebrew and Greek Strong's study index contains a limited set of reference entries with individual source links. It is not the complete Strong's dictionary or a complete interlinear Bible. Zuriel keeps original-word mappings separate and will only treat a mapping as verified when its source lexicon entry and exact verse-word alignment have been verified. The app does not infer Hebrew or Greek from an English word.</p>
+    <p style="font:12px/1.6 Arial,sans-serif;">The database also records the source and licence reference supplied with any imported study dataset. A source label or user-uploaded licence statement is not independent proof of rights or scholarly accuracy.</p>
   </details>
       </div>
       <section class="settings-group zuriel-db-overview" id="zurielStudyDatabaseOverview" aria-labelledby="zurielDbHeading">
