@@ -30,6 +30,7 @@
   let dbPromise;
   let initPromise;
   const listeners = new Set();
+  let lexiconImportPromise = null;
 
   function requestResult(request) {
     return new Promise(function (resolve, reject) {
@@ -107,7 +108,12 @@
     const prayers = tx.objectStore("personalPrayers");
     const bookmarks = tx.objectStore("bookmarks");
     const progress = tx.objectStore("readingProgress");
-    VERSION_SEEDS.forEach(function (row) { versions.put(Object.assign({ updatedAt:new Date().toISOString() }, row)); });
+    VERSION_SEEDS.forEach(function (row) {
+      const lookup = versions.get(row.versionCode);
+      lookup.onsuccess = function () {
+        if (!lookup.result) versions.add(Object.assign({ updatedAt:new Date().toISOString() }, row));
+      };
+    });
     bookRows().forEach(function (row) { books.put(row); });
 
     let migrated = false;
@@ -147,6 +153,12 @@
       }
       let position = null;
       try { position = JSON.parse(root.localStorage.getItem("zurielLastReadingPosition") || "null"); } catch (error) {}
+      localArray("zurielReadingHistory_v1").forEach(function (item) {
+        if (!item || !item.book || Number(item.chapter) < 1) return;
+        const book = String(item.book);
+        const chapter = Number(item.chapter);
+        progress.put({ id:"chapter|" + book + "|" + chapter, book:book, chapter:chapter, verse:null, openedAt:item.openedAt || "", updatedAt:item.openedAt || new Date().toISOString(), migratedFrom:"zurielReadingHistory_v1" });
+      });
       if (position && position.book && Number(position.chapter) > 0) {
         progress.put({ id:"current", book:String(position.book), chapter:Number(position.chapter), verse:Number(position.verse) || null, updatedAt:new Date().toISOString(), migratedFrom:"zurielLastReadingPosition" });
       }
@@ -158,6 +170,8 @@
   }
   async function importCuratedLexiconIndex(indexState) {
     if (!indexState || !Array.isArray(indexState.entries) || !indexState.entries.length) return 0;
+    if (lexiconImportPromise) return lexiconImportPromise;
+    lexiconImportPromise = (async function () {
     const db = await ready();
     const readTx = db.transaction("lexiconEntries", "readonly");
     const existing = await requestResult(readTx.objectStore("lexiconEntries").getAll());
@@ -182,6 +196,8 @@
     await transactionDone(tx);
     if (added) notify();
     return added;
+    })().finally(function () { lexiconImportPromise = null; });
+    return lexiconImportPromise;
   }
 
   async function ready() {
@@ -249,7 +265,19 @@
     saveHighlight:function (item) { return put("highlights",Object.assign({id:makeId("highlight"),createdAt:new Date().toISOString()},item || {})); },
     saveBookmark:function (item) { return put("bookmarks",Object.assign({id:makeId("bookmark"),createdAt:new Date().toISOString()},item || {})); },
     savePrayer:function (item) { return put("personalPrayers",Object.assign({id:makeId("prayer"),createdAt:new Date().toISOString()},item || {})); },
-    saveReadingProgress:function (item) { return put("readingProgress",Object.assign({id:"current"},item || {},{updatedAt:new Date().toISOString()})); },
+    saveReadingProgress:async function (item) {
+      const row = Object.assign({id:"current"},item || {},{updatedAt:new Date().toISOString()});
+      const db = await ready();
+      const tx = db.transaction("readingProgress","readwrite");
+      const store = tx.objectStore("readingProgress");
+      store.put(row);
+      if (row.book && Number(row.chapter) > 0) {
+        store.put({ id:"chapter|" + String(row.book) + "|" + Number(row.chapter), book:String(row.book), chapter:Number(row.chapter), verse:null, openedAt:row.updatedAt, updatedAt:row.updatedAt });
+      }
+      await transactionDone(tx);
+      notify();
+      return row;
+    },
     getRecords:async function (storeName) { if (!["studyNotes","highlights","bookmarks","personalPrayers","readingProgress","lexiconEntries","verseWordMappings"].includes(storeName)) throw new Error("Unsupported study table."); return getAll(storeName); }
   };
   root.ZurielStudyDatabase = Object.freeze(api);
