@@ -19,6 +19,9 @@ for (const store of ["bibleVersions","bibleBooks","verseTexts","lexiconEntries",
   assert.ok(database.includes('"'+store+'"'), "Missing database store: "+store);
 }
 assert.ok(database.includes('keyPath:["verseId","versionCode"]'), "Verse texts must use the composite verse/version key.");
+assert.ok(database.includes("getParallelVerseTexts"), "Parallel version lookup API is required.");
+assert.ok(database.includes("getChapterTexts"), "Chapter retrieval must support multiple stored editions.");
+assert.ok(database.includes("searchParallelVerseTexts"), "Cross-translation search API is required.");
 assert.ok(database.includes('create("bibleBooks"'), "Canonical Bible books must have a dedicated store.");
 assert.ok(database.includes('create("verseWordMappings"'), "Verse-to-original-word mapping store is required.");
 assert.ok(database.includes('lexicon.verified !== true'), "Unverified lexicon entries must never be used to create verse-word mappings.");
