@@ -296,7 +296,7 @@
         const shortName = typeof window.ZurielBibleBookShortName === "function"
           ? window.ZurielBibleBookShortName(book.name)
           : book.name;
-        const bookButton = buttonFor(book.name, shortName, selectedBook === book.name, () => chooseBook(book.name), "zgn-book");
+        const bookButton = buttonFor(shortName, book.name, selectedBook === book.name, () => chooseBook(book.name), "zgn-book");
         bookButton.setAttribute("aria-label", book.name);
         bookButton.title = book.name;
         grid.appendChild(bookButton);
