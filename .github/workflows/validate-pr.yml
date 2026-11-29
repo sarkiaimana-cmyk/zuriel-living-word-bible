@@ -101,6 +101,8 @@ jobs:
         run: node scripts/test-study-resource-cache.mjs
       - name: Validate reader navigation and selected verses
         run: node scripts/check-reader-navigation.mjs
+      - name: Validate redesigned abbreviated passage selector
+        run: node scripts/check-passage-selector-design.mjs
       - name: Validate Recently Opened reading history
         run: node scripts/check-recent-history.mjs
       - name: Test exact KJV original-word linking
