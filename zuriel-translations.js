@@ -440,7 +440,7 @@
   async function installedVersionOptions() {
     if (!window.ZurielStudyDatabase) return [];
     const versions = await window.ZurielStudyDatabase.listVersions();
-    return versions.filter(function(v){return v && v.offlineComplete === true && (v.rightsVerified === true || v.rightsConfirmedByUser === true);});
+    return versions.filter(function(v){return v && v.offlineComplete === true && Number(v.verseCount)>0 && (v.rightsVerified === true || v.rightsConfirmedByUser === true);});
   }
 
   async function refreshParallelVersions() {
