@@ -16,7 +16,13 @@
   function btn(label,fn,cls){const b=el("button",cls||"",label);b.type="button";b.addEventListener("click",fn);return b;}
   function dateLabel(value){try{return new Date(value).toLocaleString();}catch(e){return "Saved entry";}}
   function status(message){const n=root&&root.querySelector("#zpsStatus");if(n)n.textContent=message;}
-  function addEntry(key,entry){let all;try{all=read(key);}catch(error){status(error.message);return false;}all.unshift(entry);if(!write(key,all.slice(0,300))){status("Device storage is unavailable. Your entry was not saved.");return false;}return true;}
+  function addEntry(key,entry){let all;try{all=read(key);}catch(error){status(error.message);return false;}all.unshift(entry);if(!write(key,all.slice(0,300))){status("Device storage is unavailable. Your entry was not saved.");return false;}
+    if(window.ZurielStudyDatabase){
+      const payload={id:String(entry.id),title:String(entry.title||""),reference:String(entry.reference||""),text:String(entry.text||""),createdAt:entry.createdAt||new Date().toISOString(),entryType:entry.entryType||"prayer"};
+      const save=key===NOTES?window.ZurielStudyDatabase.saveNote(payload):key===PRAYERS?window.ZurielStudyDatabase.savePrayer(payload):null;
+      if(save&&typeof save.catch==="function")save.catch(function(){status("Your entry remains in the existing on-device journal; database copy could not be updated.");});
+    }
+    return true;}
   function render(){
     if(!root)return;
     const panel=root.querySelector("#zpsPanel");panel.replaceChildren();
