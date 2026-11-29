@@ -39,7 +39,7 @@
     card.append(el("p","zps-date",dateLabel(item.createdAt)),el("h3","",item.title||"Personal note"));
     if(item.reference)card.append(el("p","zps-reference",item.reference));
     card.append(el("p","zps-copy",item.text||""));
-    card.appendChild(btn("Delete",()=>{if(!confirm("Delete this saved entry from this device?"))return;let all;try{all=read(key);}catch(error){status(error.message);return;}const next=all.filter(x=>x.id!==item.id);if(!write(key,next)){status("Device storage is unavailable. Your entry was not deleted.");return;}render();status("Entry deleted from this device.");},"zps-delete"));
+    card.appendChild(btn("Delete",()=>{if(!confirm("Delete this saved entry from this device?"))return;let all;try{all=read(key);}catch(error){status(error.message);return;}const next=all.filter(x=>x.id!==item.id);if(!write(key,next)){status("Device storage is unavailable. Your entry was not deleted.");return;}if(window.ZurielStudyDatabase){const store=key===NOTES?"studyNotes":key===PRAYERS?"personalPrayers":"";if(store)window.ZurielStudyDatabase.deleteRecord(store,String(item.id)).catch(function(){status("The entry was deleted from the original journal; the database copy could not be synchronized.");});}render();status("Entry deleted from this device.");},"zps-delete"));
     return card;
   }
   function renderInsights(panel){
@@ -92,6 +92,16 @@
           if(match[3]&&window.selectBibleVerse)window.selectBibleVerse(Number(match[3]));
           status("Opened "+item.reference+".");
         }catch(error){status("Could not open "+item.reference+".");}
+      },"zps-small"));
+      card.appendChild(btn("Remove bookmark",()=>{
+        if(!confirm("Remove this bookmark from this device?"))return;
+        try{
+          const latest=JSON.parse(localStorage.getItem("zuriel_personal_library_v1")||"{}");
+          latest.bookmarks=(Array.isArray(latest.bookmarks)?latest.bookmarks:[]).filter(saved=>saved.reference!==item.reference);
+          localStorage.setItem("zuriel_personal_library_v1",JSON.stringify(latest));
+          if(window.ZurielStudyDatabase)window.ZurielStudyDatabase.deleteRecord("bookmarks","scripture-bookmark|"+item.reference).catch(function(){status("Bookmark removed from the original library; database copy could not be synchronized.");});
+          status("Bookmark removed from this device.");render();
+        }catch(error){status("Could not remove the bookmark. Your saved data has not been changed.");}
       },"zps-small"));
       panel.appendChild(card);
     });
