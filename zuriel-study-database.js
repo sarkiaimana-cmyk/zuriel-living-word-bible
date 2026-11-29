@@ -141,14 +141,14 @@
         Object.keys(verseNotes).forEach(function (referenceKey) {
           const item = verseNotes[referenceKey];
           if (!item || typeof item !== "object") return;
-          notes.put({ id:"verse-note|" + referenceKey, title:String(item.title || "Verse study note"), reference:referenceKey.replace(/\\|/g, " "), text:[item.note || "", item.application || ""].filter(Boolean).join("\\n\\n"), note:String(item.note || ""), application:String(item.application || ""), updatedAt:item.updated || new Date().toISOString(), migratedFrom:"zuriel-verse-study-notes-v1" });
+          notes.put({ id:"verse-note|" + referenceKey, title:String(item.title || "Verse study note"), reference:referenceKey.replace(/\|/g, " "), text:[item.note || "", item.application || ""].filter(Boolean).join("\n\n"), note:String(item.note || ""), application:String(item.application || ""), updatedAt:item.updated || new Date().toISOString(), migratedFrom:"zuriel-verse-study-notes-v1" });
         });
       }
       if (verseHighlights && typeof verseHighlights === "object" && !Array.isArray(verseHighlights)) {
         Object.keys(verseHighlights).forEach(function (referenceKey) {
           const item = verseHighlights[referenceKey];
           if (!item || typeof item !== "object") return;
-          tx.objectStore("highlights").put({ id:"verse-highlight|" + referenceKey, reference:referenceKey.replace(/\\|/g, " "), verseColor:String(item.verseColor || ""), words:item.words && typeof item.words === "object" ? item.words : {}, wordTokens:item.wordTokens && typeof item.wordTokens === "object" ? item.wordTokens : {}, createdAt:new Date().toISOString(), migratedFrom:"zuriel-word-highlights-v1" });
+          tx.objectStore("highlights").put({ id:"verse-highlight|" + referenceKey, reference:referenceKey.replace(/\|/g, " "), verseColor:String(item.verseColor || ""), words:item.words && typeof item.words === "object" ? item.words : {}, wordTokens:item.wordTokens && typeof item.wordTokens === "object" ? item.wordTokens : {}, createdAt:new Date().toISOString(), migratedFrom:"zuriel-word-highlights-v1" });
         });
       }
       let position = null;
@@ -182,7 +182,7 @@
     let added = 0;
     indexState.entries.forEach(function (entry) {
       const strongsId = String(entry && entry.id || "").toUpperCase();
-      if (!/^[HG]\\d{1,5}$/.test(strongsId) || seen.has(strongsId)) return;
+      if (!/^[HG]\d{1,5}$/.test(strongsId) || seen.has(strongsId)) return;
       store.add({
         strongsId:strongsId, language:String(entry.language || ""),
         lemma:String(entry.lemma || ""), transliteration:String(entry.transliteration || ""),
