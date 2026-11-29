@@ -414,7 +414,7 @@
     try {
       const versions = await window.ZurielStudyDatabase.listVersions();
       const installed = versions.filter(function (v) {
-        return v && v.offlineComplete === true && v.rightsVerified === true && v.versionCode !== "KJV";
+        return v && v.offlineComplete === true && (v.rightsVerified === true || v.rightsConfirmedByUser === true) && v.versionCode !== "KJV";
       });
       localEditionSelect.replaceChildren();
       const placeholder = node("option","","Choose an installed complete edition");
@@ -437,7 +437,7 @@
   async function installedVersionOptions() {
     if (!window.ZurielStudyDatabase) return [];
     const versions = await window.ZurielStudyDatabase.listVersions();
-    return versions.filter(function(v){return v && v.offlineComplete === true && v.rightsVerified === true;});
+    return versions.filter(function(v){return v && v.offlineComplete === true && (v.rightsVerified === true || v.rightsConfirmedByUser === true);});
   }
 
   async function refreshParallelVersions() {
