@@ -23,6 +23,7 @@ assert.ok(database.includes("getParallelVerseTexts"), "Parallel version lookup A
 assert.ok(database.includes("getChapterTexts"), "Chapter retrieval must support multiple stored editions.");
 assert.ok(database.includes("searchParallelVerseTexts"), "Cross-translation search API is required.");
 assert.ok(database.includes("importKJVCorpus"), "The validated bundled KJV corpus must populate normalized verse text rows.");
+assert.ok(database.includes('typeof bibleBooks !== "undefined"'), "The browser database must seed from the canonical book index exposed as a global lexical binding.");
 assert.ok(index.includes("importKJVCorpus(data, bibleBooks, bookCodes)"), "The KJV reader must trigger normalized indexing after integrity validation.");
 assert.ok(database.includes('create("bibleBooks"'), "Canonical Bible books must have a dedicated store.");
 assert.ok(database.includes('create("verseWordMappings"'), "Verse-to-original-word mapping store is required.");
