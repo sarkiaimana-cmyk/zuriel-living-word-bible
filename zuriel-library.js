@@ -2131,8 +2131,17 @@
         // Reader actions can prepare the card without taking the reader away from the current screen.
         // Other entry points retain the normal Library navigation by default.
         const preserveNavigation = Boolean(options && options.preserveNavigation);
+        const previousSection = preserveNavigation &&
+          typeof window.ZurielHomeGetCurrentSection === "function"
+          ? window.ZurielHomeGetCurrentSection() : "";
         if (!preserveNavigation && window.ZurielHomeNavigate) window.ZurielHomeNavigate("library");
         openPage("affirmation");
+        // Build the card editor in the Library's hidden section, then restore
+        // the exact section the user was viewing before the export began.
+        if (preserveNavigation && previousSection && window.ZurielHomeNavigate &&
+            previousSection !== "library") {
+          window.ZurielHomeNavigate(previousSection);
+        }
         const studio = document.getElementById("zurielGloryStudio");
         if (!studio) return false;
         const referenceField = studio.querySelector("#zgsReference");
