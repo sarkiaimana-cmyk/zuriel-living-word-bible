@@ -453,6 +453,24 @@
       if (!entry || !/^[HG]\d{1,5}$/i.test(String(entry.strongsId || "")) || !entry.lemma || !entry.language) return Promise.reject(new Error("A verified lexicon entry needs a Strong's ID, lemma and language."));
       return put("lexiconEntries", Object.assign({},entry,{ strongsId:String(entry.strongsId).toUpperCase(), verified:entry.verified === true }));
     },
+    importLexiconEntries:async function (entries) {
+      if (!Array.isArray(entries)) throw new Error("Lexicon import requires an array of source entries.");
+      const db = await ready();
+      let imported = 0;
+      for (let offset = 0; offset < entries.length; offset += 250) {
+        const batch = entries.slice(offset, offset + 250);
+        const tx = db.transaction("lexiconEntries", "readwrite");
+        const store = tx.objectStore("lexiconEntries");
+        batch.forEach(function (entry) {
+          if (!entry || !/^[HG]\\d{4}$/i.test(String(entry.strongsId || "")) || !entry.language || !Array.isArray(entry.senses) || !entry.senses.length) return;
+          store.put(Object.assign({}, entry, { strongsId:String(entry.strongsId).toUpperCase(), verified:true }));
+          imported++;
+        });
+        await transactionDone(tx);
+      }
+      notify();
+      return { imported:imported, total:entries.length };
+    },
     getLexiconEntry:async function (id) { return (await getAll("lexiconEntries")).find(function (row) { return row.strongsId === String(id).toUpperCase(); }) || null; },
     searchLexiconEntries:async function (query, language, limit) {
       const term=String(query || "").trim().toLocaleLowerCase();
