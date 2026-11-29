@@ -34,6 +34,7 @@ const files = [
   "zuriel-notifications.js",
   "zuriel-translations.js",
   "zuriel-design-system.js",
+  "zuriel-experience-design.js",
   "zuriel-interface-corrections.js",
   "zuriel-acceptance-fixes.js",
   "version.json",
