@@ -154,24 +154,63 @@
   const readerHeading = root.querySelector("h2");
   if (readerHeading) readerHeading.insertAdjacentElement("afterend", translationBar);
   else root.insertBefore(translationBar, root.firstChild);
+  function publishTranslationSelection(version, available) {
+    window.dispatchEvent(new CustomEvent("zuriel:translation-changed", {
+      detail: { version: version, available: Boolean(available) }
+    }));
+  }
+
   translationBar.addEventListener("click", async function(event) {
     const button = event.target.closest(".zrt-tab");
     if (!button) return;
     const version = button.dataset.version;
-    translationBar.querySelectorAll(".zrt-tab").forEach(item => { const active = item === button; item.classList.toggle("is-active", active); item.setAttribute("aria-pressed", String(active)); });
-    if (version === "KJV") { const onlinePanel = document.getElementById("zurielTranslationCompare"); if (onlinePanel) onlinePanel.hidden = true; const message = document.getElementById("readerStatus"); if (message) message.textContent = "King James Version selected. Your offline Bible is ready."; return; }
+    translationBar.querySelectorAll(".zrt-tab").forEach(item => {
+      const active = item === button;
+      item.classList.toggle("is-active", active);
+      item.setAttribute("aria-pressed", String(active));
+    });
+    if (version === "KJV") {
+      const onlinePanel = document.getElementById("zurielTranslationCompare");
+      if (onlinePanel) onlinePanel.hidden = true;
+      const message = document.getElementById("readerStatus");
+      if (message) message.textContent = "King James Version selected. Your offline Bible is ready.";
+      publishTranslationSelection("KJV", true);
+      return;
+    }
     if (window.ZurielTranslations && typeof window.ZurielTranslations.selectVersion === "function") {
-      const selected = await window.ZurielTranslations.selectVersion(version);
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      let selected = false;
+      try {
+        selected = await window.ZurielTranslations.selectVersion(version);
+      } catch (error) {
+        const message = document.getElementById("readerStatus");
+        if (message) message.textContent = error && error.message
+          ? error.message + " The offline KJV remains available."
+          : "That translation could not be opened. The offline KJV remains available.";
+      } finally {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+      }
       if (!selected) {
         translationBar.querySelectorAll(".zrt-tab").forEach(item => {
           const active = item.dataset.version === "KJV";
           item.classList.toggle("is-active", active);
           item.setAttribute("aria-pressed", String(active));
         });
+        publishTranslationSelection("KJV", false);
+      } else {
+        publishTranslationSelection(version, true);
       }
     } else {
       const message = document.getElementById("readerStatus");
       if (message) message.textContent = "Online translation selection is loading. The offline KJV remains available.";
+      translationBar.querySelectorAll(".zrt-tab").forEach(item => {
+        const active = item.dataset.version === "KJV";
+        item.classList.toggle("is-active", active);
+        item.setAttribute("aria-pressed", String(active));
+      });
+      publishTranslationSelection("KJV", false);
     }
   });
 
