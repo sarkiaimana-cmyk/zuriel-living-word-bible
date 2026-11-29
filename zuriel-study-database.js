@@ -234,7 +234,7 @@
       const tx = db.transaction(STORE_NAMES, "readonly");
       await Promise.all(STORE_NAMES.map(async function (name) { counts[name] = await requestResult(tx.objectStore(name).count()); }));
       await transactionDone(tx);
-      return { databaseName:DB_NAME, schemaVersion:DB_VERSION, tableCount:STORE_NAMES.length, counts:counts, bookCount:counts.bibleBooks || 0, installedVersionCount:counts.bibleVersions || 0, note:"A table or catalogue row is not proof that its full Bible text, licence or verse-level annotation is installed." };
+      return { databaseName:DB_NAME, schemaVersion:DB_VERSION, tableCount:STORE_NAMES.length, counts:counts, bookCount:counts.bibleBooks || 0, versionCatalogueCount:counts.bibleVersions || 0, note:"A table or catalogue row is not proof that its full Bible text, licence or verse-level annotation is installed." };
     },
     listVersions:getAll.bind(null,"bibleVersions"),
     listBooks:getAll.bind(null,"bibleBooks"),
