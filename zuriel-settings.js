@@ -239,6 +239,13 @@
       #zurielStudyDatabaseOverview .zuriel-db-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 11px; border-bottom:1px solid #edf0ed; color:#35443a; font:12px/1.35 Arial,sans-serif; }
       #zurielStudyDatabaseOverview .zuriel-db-row:last-child { border-bottom:0; }
       #zurielStudyDatabaseOverview .zuriel-db-row strong { color:#17231d; font-weight:800; font-variant-numeric:tabular-nums; }
+      #zurielStudyDatabaseOverview .zuriel-db-schema { margin:12px 0; padding:11px; border:1px solid #dfe7df; border-radius:12px; background:#fff; }
+      #zurielStudyDatabaseOverview .zuriel-db-schema summary { cursor:pointer; color:#176b4b; font:800 12px/1.5 Arial,sans-serif; }
+      #zurielStudyDatabaseOverview .zuriel-db-schema-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-top:10px; }
+      #zurielStudyDatabaseOverview .zuriel-db-schema-grid article { min-width:0; padding:9px; border:1px solid #e7ece7; border-radius:9px; background:#fbfdfb; }
+      #zurielStudyDatabaseOverview .zuriel-db-schema-grid strong { display:block; color:#17231d; font:800 11px/1.4 Arial,sans-serif; overflow-wrap:anywhere; }
+      #zurielStudyDatabaseOverview .zuriel-db-schema-grid span { display:block; margin:4px 0; color:#176b4b; font:700 10px/1.4 Arial,sans-serif; overflow-wrap:anywhere; }
+      #zurielStudyDatabaseOverview .zuriel-db-schema-grid small { display:block; color:#526158; font:11px/1.45 Arial,sans-serif; }
       #zurielStudyDatabaseOverview .zuriel-db-refresh { width:100%; min-height:45px; border:0; border-radius:12px; background:#176b4b; color:#fff; font:700 13px Arial,sans-serif; }
       #zurielStudyDatabaseOverview .settings-footnote { color:#4d5b52; }
       @media(max-width:360px){ #zurielStudyDatabaseOverview { padding:12px; } #zurielStudyDatabaseOverview .zuriel-db-stats { gap:6px; } }
@@ -341,6 +348,21 @@
         <div class="zuriel-db-summary" id="zurielDbSummary" aria-live="polite">Preparing the local study database…</div>
         <div class="zuriel-db-stats" id="zurielDbStats"></div>
         <div class="zuriel-db-tables" id="zurielDbTables"></div>
+        <details class="zuriel-db-schema">
+          <summary>Explore the database schema and relationships</summary>
+          <div class="zuriel-db-schema-grid">
+            <article><strong>BibleVersions</strong><span>Primary key: versionCode</span><small>Edition name, source, rights and download state.</small></article>
+            <article><strong>BibleBooks</strong><span>Primary key: bookId</span><small>Canonical order, testament and chapter count.</small></article>
+            <article><strong>VerseTexts</strong><span>Composite key: verseId + versionCode</span><small>One verse can hold parallel text rows for multiple editions.</small></article>
+            <article><strong>LexiconEntries</strong><span>Primary key: strongsId</span><small>Hebrew and Greek lemma records; source and verification state.</small></article>
+            <article><strong>VerseWordMappings</strong><span>Primary key: mappingId</span><small>Exact verse, edition, word position and verified Strong’s entry.</small></article>
+            <article><strong>StudyNotes</strong><span>Primary key: id</span><small>Personal observations, study notes and application.</small></article>
+            <article><strong>Highlights</strong><span>Primary key: id</span><small>Verse and word highlight colours.</small></article>
+            <article><strong>Bookmarks</strong><span>Primary key: id</span><small>Saved Scriptures and study references.</small></article>
+            <article><strong>PersonalPrayers</strong><span>Primary key: id</span><small>Prayer journal and testimony records.</small></article>
+            <article><strong>ReadingProgress</strong><span>Primary key: id</span><small>Current position and opened-chapter history.</small></article>
+          </div>
+        </details>
         <button type="button" class="zuriel-db-refresh" id="zurielDbRefresh">Refresh live table counts</button>
         <p class="settings-footnote">Catalogue entries are not downloaded Bible editions. Verse text, full lexicon records and verse-word links are counted only when their actual data is present. Existing notes and prayers are preserved during migration.</p>
       </section>
