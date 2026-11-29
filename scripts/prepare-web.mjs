@@ -26,6 +26,7 @@ const files = [
   "zuriel-kingdom-life.js",
   "zuriel-growth-pathways.js",
   "zuriel-reading-plans.js",
+  "zuriel-study-database.js",
   "zuriel-personal-space.js",
   "zuriel-backup.js",
   "zuriel-settings.js",
