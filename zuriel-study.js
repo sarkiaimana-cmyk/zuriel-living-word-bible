@@ -3060,7 +3060,7 @@
               reference:selectedReference.book + " " + selectedReference.chapter + ":" + selectedReference.verse,
               note:String(document.getElementById("zurielStudyNote").value || ""),
               application:String(document.getElementById("zurielStudyApplication").value || ""),
-              text:[document.getElementById("zurielStudyNote").value,document.getElementById("zurielStudyApplication").value].filter(Boolean).join("\\n\\n")
+              text:[document.getElementById("zurielStudyNote").value,document.getElementById("zurielStudyApplication").value].filter(Boolean).join("\n\n")
             }).catch(function () {});
           }
           document.getElementById("zurielStudySaveStatus").textContent =
