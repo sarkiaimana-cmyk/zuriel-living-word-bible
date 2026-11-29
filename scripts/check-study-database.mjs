@@ -22,6 +22,8 @@ assert.ok(database.includes('keyPath:["verseId","versionCode"]'), "Verse texts m
 assert.ok(database.includes("getParallelVerseTexts"), "Parallel version lookup API is required.");
 assert.ok(database.includes("getChapterTexts"), "Chapter retrieval must support multiple stored editions.");
 assert.ok(database.includes("searchParallelVerseTexts"), "Cross-translation search API is required.");
+assert.ok(database.includes("importKJVCorpus"), "The validated bundled KJV corpus must populate normalized verse text rows.");
+assert.ok(index.includes("importKJVCorpus(data, bibleBooks, bookCodes)"), "The KJV reader must trigger normalized indexing after integrity validation.");
 assert.ok(database.includes('create("bibleBooks"'), "Canonical Bible books must have a dedicated store.");
 assert.ok(database.includes('create("verseWordMappings"'), "Verse-to-original-word mapping store is required.");
 assert.ok(database.includes('lexicon.verified !== true'), "Unverified lexicon entries must never be used to create verse-word mappings.");
