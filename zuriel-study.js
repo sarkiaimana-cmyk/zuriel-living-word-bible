@@ -2347,12 +2347,16 @@
         localStorage.setItem(HIGHLIGHTS_KEY, JSON.stringify(all));
         if (window.ZurielStudyDatabase) {
           const reference = ref.book + " " + ref.chapter + ":" + ref.verse;
-          window.ZurielStudyDatabase.saveHighlight({
-            id:"verse-highlight|" + reference, reference:reference,
-            verseColor:String(record && record.verseColor || ""),
-            words:record && record.words && typeof record.words === "object" ? record.words : {},
-            wordTokens:record && record.wordTokens && typeof record.wordTokens === "object" ? record.wordTokens : {}
-          }).catch(function () {});
+          const hasHighlight = Boolean(record && (record.verseColor || Object.keys(record.words || {}).length));
+          const databaseSave = hasHighlight
+            ? window.ZurielStudyDatabase.saveHighlight({
+                id:"verse-highlight|" + reference, reference:reference,
+                verseColor:String(record.verseColor || ""),
+                words:record.words && typeof record.words === "object" ? record.words : {},
+                wordTokens:record.wordTokens && typeof record.wordTokens === "object" ? record.wordTokens : {}
+              })
+            : window.ZurielStudyDatabase.deleteRecord("highlights","verse-highlight|" + reference);
+          databaseSave.catch(function () {});
         }
       } catch (error) {
         const status = document.getElementById("zurielHighlightStatus");
