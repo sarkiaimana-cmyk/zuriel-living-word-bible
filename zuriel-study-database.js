@@ -307,10 +307,18 @@
       return (await getAll("verseTexts")).filter(function (row) { return (!allowed || allowed.has(row.versionCode)) && String(row.text || "").toLocaleLowerCase().includes(term); });
     },
     getParallelVerseTexts:async function (verseId, versionCodes) {
-      const allowed = new Set((Array.isArray(versionCodes) ? versionCodes : []).map(function (v) { return String(v).toUpperCase(); }));
-      const rows = (await getAll("verseTexts")).filter(function (row) { return row.verseId === String(verseId) && (!allowed.size || allowed.has(row.versionCode)); });
+      const requested = Array.isArray(versionCodes) && versionCodes.length
+        ? versionCodes.map(function (v) { return String(v).toUpperCase(); })
+        : (await getAll("bibleVersions")).map(function (v) { return v.versionCode; });
+      const db = await ready();
+      const tx = db.transaction("verseTexts","readonly");
+      const store = tx.objectStore("verseTexts");
+      const rows = await Promise.all(requested.map(function (code) {
+        return requestResult(store.get([String(verseId),String(code)]));
+      }));
+      await transactionDone(tx);
       const result = {};
-      rows.forEach(function (row) { result[row.versionCode] = row; });
+      rows.filter(Boolean).forEach(function (row) { result[row.versionCode] = row; });
       return result;
     },
     getChapterTexts:async function (bookId, chapter, versionCodes) {
