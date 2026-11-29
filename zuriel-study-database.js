@@ -200,6 +200,62 @@
     return lexiconImportPromise;
   }
 
+  async function importKJVCorpus(corpus, canonicalBooks, codes) {
+    if (!corpus || typeof corpus !== "object" || !Array.isArray(canonicalBooks) || canonicalBooks.length !== 66 || !codes || typeof codes !== "object") {
+      throw new Error("The complete, validated KJV corpus and canonical book map are required.");
+    }
+    const expected = canonicalBooks.reduce(function (total, book) {
+      const code = codes[book.name];
+      const chapters = code && corpus[code];
+      if (!Array.isArray(chapters) || chapters.length !== Number(book.chapters)) throw new Error("The KJV corpus is incomplete for " + book.name + ".");
+      return total + chapters.reduce(function (sum, verses) {
+        if (!Array.isArray(verses) || !verses.length || verses.some(function (verse) { return typeof verse !== "string" || !verse.trim(); })) {
+          throw new Error("A KJV chapter contains missing or invalid verse text.");
+        }
+        return sum + verses.length;
+      }, 0);
+    }, 0);
+    const db = await ready();
+    const countTx = db.transaction("verseTexts","readonly");
+    const existingCount = await requestResult(countTx.objectStore("verseTexts").index("byVersion").count("KJV"));
+    await transactionDone(countTx);
+    if (existingCount === expected) return { imported:false, verseCount:expected };
+    let batch = [];
+    let written = 0;
+    async function flush() {
+      if (!batch.length) return;
+      const tx = db.transaction("verseTexts","readwrite");
+      const store = tx.objectStore("verseTexts");
+      batch.forEach(function (row) { store.put(row); });
+      await transactionDone(tx);
+      written += batch.length;
+      batch = [];
+    }
+    for (let bookIndex = 0; bookIndex < canonicalBooks.length; bookIndex += 1) {
+      const book = canonicalBooks[bookIndex];
+      const bookId = String(book.name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      const chapters = corpus[codes[book.name]];
+      for (let chapterIndex = 0; chapterIndex < chapters.length; chapterIndex += 1) {
+        const verses = chapters[chapterIndex];
+        for (let verseIndex = 0; verseIndex < verses.length; verseIndex += 1) {
+          batch.push({
+            verseId:bookId + "." + (chapterIndex + 1) + "." + (verseIndex + 1),
+            versionCode:"KJV", bookId:bookId, bookName:book.name,
+            chapter:chapterIndex + 1, verseNumber:verseIndex + 1,
+            text:verses[verseIndex], source:"bundled-kjv-corpus", rightsVerified:true
+          });
+          if (batch.length >= 500) await flush();
+        }
+      }
+    }
+    await flush();
+    const versions = await getAll("bibleVersions");
+    const kjv = versions.find(function (item) { return item.versionCode === "KJV"; });
+    if (kjv) await put("bibleVersions", Object.assign({},kjv,{ status:"offline-ready", offlineComplete:true, verseCount:expected, importedAt:new Date().toISOString() }));
+    notify();
+    return { imported:true, verseCount:expected };
+  }
+
   async function ready() {
     if (!initPromise) initPromise = openDatabase().then(async function (db) {
       await seedAndMigrate(db);
@@ -222,7 +278,7 @@
     await transactionDone(tx);
     return result;
   }
-  function notify() { listeners.forEach(function (fn) { try { fn(); } catch (error) {} }); }
+  function notify() { listeners.forEach(function (fn) { try { fn(); } catch (error) {} }); try { root.dispatchEvent(new CustomEvent("zuriel:study-database-updated")); } catch (error) {} }
 
   const api = {
     name:DB_NAME, version:DB_VERSION, stores:STORE_NAMES.slice(), versionCatalogue:VERSION_SEEDS.map(function (v) { return Object.assign({},v); }),
@@ -237,6 +293,7 @@
       return { databaseName:DB_NAME, schemaVersion:DB_VERSION, tableCount:STORE_NAMES.length, counts:counts, bookCount:counts.bibleBooks || 0, versionCatalogueCount:counts.bibleVersions || 0, note:"A table or catalogue row is not proof that its full Bible text, licence or verse-level annotation is installed." };
     },
     listVersions:getAll.bind(null,"bibleVersions"),
+    importKJVCorpus:importKJVCorpus,
     listBooks:getAll.bind(null,"bibleBooks"),
     saveVerseText:function (row) {
       if (!row || !row.verseId || !row.versionCode || typeof row.text !== "string") return Promise.reject(new Error("Verse text needs verseId, versionCode and text."));
