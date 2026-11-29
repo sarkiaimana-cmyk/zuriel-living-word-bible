@@ -71,6 +71,14 @@
     statusNode.textContent = message;
   }
 
+  // Keep one active reading text in the reader. The offline KJV remains the
+  // fallback until a different authorised translation has actually loaded.
+  function setAlternateReaderActive(active) {
+    const kjvReader = document.getElementById("message");
+    if (kjvReader) kjvReader.hidden = Boolean(active);
+    panel.dataset.activeTranslation = active ? selectedVersionLabel || selectedProvider : "KJV";
+  }
+
   const style = node("style");
   style.textContent =
     "#zurielTranslationCompare{margin:16px 0;padding:13px;border:1px solid #cbd8d0;border-radius:13px;background:#f7faf7;color:#203a31}" +
@@ -154,18 +162,20 @@
   compareButton.addEventListener("click", function () {
     compareColumns.hidden = !compareColumns.hidden;
     compareButton.textContent = compareColumns.hidden
-      ? "Compare side-by-side with KJV"
-      : "Hide side-by-side comparison";
+      ? "Compare with KJV"
+      : "Hide comparison";
   });
 
   controls.append(providerSelect, offlineSelect, select, loadButton, downloadButton, downloadProgress, statusNode);
   output.append(passageHeading, passage, attribution, comparison);
-  panel.append(summary, note, controls, output);
+  // Controls may collapse; the selected translation text remains in the reader.
+  panel.append(summary, note, controls);
   const homeTranslationSlot = document.getElementById("zurielHomeTranslations");
   if (homeTranslationSlot) {
     summary.textContent = "Choose a translation, compare versions or manage offline downloads";
     panel.open = false;
     homeTranslationSlot.appendChild(panel);
+    homeTranslationSlot.appendChild(output);
   } else {
     reader.appendChild(panel);
     /* The home dashboard is mounted on DOMContentLoaded by zuriel-home.js. */
@@ -175,6 +185,7 @@
         summary.textContent = "Choose a translation, compare versions or manage offline downloads";
         panel.open = false;
         readyHomeSlot.appendChild(panel);
+        readyHomeSlot.appendChild(output);
       }
     }, { once: true });
   }
@@ -347,10 +358,15 @@
     attribution.hidden = true;
     passage.textContent = "";
     passageHeading.textContent = "";
-    if (panel.open) {
-      loadButton.disabled = !selectedVersionId;
-      status("Ready to compare " + currentChapter.book + " " + currentChapter.chapter +
-        ". Select an authorised version and load it when you choose.");
+    comparison.hidden = true;
+    compareColumns.hidden = true;
+    if (selectedVersionId) {
+      loadButton.disabled = false;
+      loadPassage();
+    } else {
+      setAlternateReaderActive(false);
+      if (panel.open) status("Ready to read " + currentChapter.book + " " + currentChapter.chapter +
+        " in the offline KJV. Choose another version when you want to switch.");
     }
   }
 
@@ -677,8 +693,9 @@
       " — " + ((payload.version && (payload.version.abbreviation || payload.version.title)) || selectedVersionLabel || "Selected translation");
     selectedText.textContent = selectedProvider === "net-bible" ? item.content + "\n\n(NET)" : item.content;
     comparison.hidden = false;
-    compareColumns.hidden = false;
-    compareButton.textContent = "Hide side-by-side comparison";
+    compareColumns.hidden = true;
+    compareButton.textContent = "Compare with KJV";
+    setAlternateReaderActive(true);
     if (selectedProvider === "net-bible" || selectedProvider === "esv") {
       attribution.replaceChildren();
       attribution.appendChild(document.createTextNode(copyright + " "));
@@ -832,6 +849,9 @@
     passage.hidden = true;
     attribution.hidden = true;
     passage.textContent = "";
+    comparison.hidden = true;
+    compareColumns.hidden = true;
+    setAlternateReaderActive(false);
     status("Checking " + (selectedProvider === "youversion" ? "YouVersion" : "API.Bible") +
       " when you open the comparison list. The offline KJV remains available.");
     if (panel.open) loadVersions();
@@ -848,6 +868,9 @@
     passage.hidden = true;
     attribution.hidden = true;
     passage.textContent = "";
+    comparison.hidden = true;
+    compareColumns.hidden = true;
+    setAlternateReaderActive(false);
     status(selectedVersionId
       ? "Selected version. Choose Load this chapter when you are ready."
       : "Choose an authorised English Bible version.");
@@ -868,6 +891,9 @@
     loadButton.disabled = !selectedVersionId || !currentChapter;
     passage.hidden = true;
     attribution.hidden = true;
+    comparison.hidden = true;
+    compareColumns.hidden = true;
+    setAlternateReaderActive(false);
     status("Offline translation selected. Open a chapter and tap Load this chapter to read the saved copy.");
   });
 
