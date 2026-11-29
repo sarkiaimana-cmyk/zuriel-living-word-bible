@@ -1350,6 +1350,7 @@
     }
 
     window.ZurielHomeNavigate = navigate;
+    window.ZurielHomeGetCurrentSection = function () { return currentSection; };
 
     /* TOP BACK BUTTON */
 
