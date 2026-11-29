@@ -88,6 +88,12 @@
     "#zurielTranslationCompare button{background:#193e32;color:#fff;font-weight:700}" +
     "#zurielTranslationCompare button:disabled{opacity:.5}" +
     "#zurielTranslationCompare .ztc-status{min-height:22px;font:600 13px/1.5 Arial,sans-serif;color:#315b48}" +
+    "#zurielTranslationCompare .ztc-import-rights{display:flex;gap:9px;align-items:flex-start;margin:9px 2px;padding:11px;border:1px solid #d8e4da;border-radius:10px;background:#f4faf5;color:#243d2d;font:12px/1.5 Arial,sans-serif}" +
+    "#zurielTranslationCompare .ztc-import-rights input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#176b4b}" +
+    "#zurielTranslationCompare .ztc-import-edition,#zurielTranslationCompare .ztc-load-local-edition{background:#176b4b;color:#fff}" +
+    "#zurielTranslationCompare .ztc-load-local-edition{background:#315e91}" +
+    "#zurielTranslationCompare input[type=file]{max-width:100%}" +
+
     "#zurielTranslationCompare .ztc-passage{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;margin:10px 0;background:#fff;border:1px solid #d9e1dc;border-radius:9px;font:16px/1.75 Georgia,serif;color:#203a31}" +
     "#zurielTranslationCompare .ztc-attribution{font:12px/1.55 Arial,sans-serif;color:#58675f;border-top:1px solid #d8e1da;padding-top:9px}" +
     "#zurielTranslationCompare .ztc-comparison{margin-top:14px;padding-top:12px;border-top:1px solid #d8e1dc}" +
@@ -103,7 +109,7 @@
   panel.id = "zurielTranslationCompare";
   const summary = node("summary", "", "🌐 Compare another Bible translation (online)");
   const note = node("p", "ztc-note",
-    "Offline availability: the complete 66-book KJV is stored on this device. Important offline-download limitation: Zuriel does not yet support downloading an entire 66-book edition. The current save action is chapter-only and only for the API.Bible provider under its publisher/cache conditions; this is not a complete-Bible download. YouVersion, NET Bible and ESV passages remain online-only here unless verified publisher permissions explicitly allow offline storage. We will not bulk-download or retain copyrighted text without confirmed permission.");
+    "Offline availability: the complete KJV is built in. You can also install a complete 66-book edition from a licensed Zuriel JSON edition file. Online provider passages remain subject to their individual publisher permissions; a catalogue listing does not grant offline storage rights.");
   const controls = node("div");
   const providerSelect = node("select");
   providerSelect.setAttribute("aria-label", "Choose online Bible translation provider");
@@ -439,6 +445,7 @@
 
   async function readInstalledEdition() {
     const code = String(localEditionSelect.value || "").toUpperCase();
+    if (code) { selectedVersionId = ""; selectedVersionLabel = ""; select.value = ""; loadButton.disabled = true; downloadButton.hidden = true; }
     if (!code || !currentChapter || !window.ZurielStudyDatabase) {
       importProgress.textContent = "Choose an installed edition and open a Bible chapter first.";
       return;
@@ -493,9 +500,12 @@
     passageHeading.textContent = "";
     comparison.hidden = true;
     compareColumns.hidden = true;
+    readLocalEditionButton.disabled = !localEditionSelect.value;
     if (selectedVersionId) {
       loadButton.disabled = false;
       loadPassage();
+    } else if (localEditionSelect.value) {
+      readInstalledEdition();
     } else {
       setAlternateReaderActive(false);
       if (panel.open) status("Ready to read " + currentChapter.book + " " + currentChapter.chapter +
@@ -962,6 +972,7 @@
   }
 
   providerSelect.addEventListener("change", function () {
+    localEditionSelect.value = "";
     requestSequence++;
     if (activeController) activeController.abort();
     activeController = null;
@@ -991,6 +1002,7 @@
   });
 
   select.addEventListener("change", function () {
+    localEditionSelect.value = "";
     requestSequence++;
     if (activeController) activeController.abort();
     activeController = null;
