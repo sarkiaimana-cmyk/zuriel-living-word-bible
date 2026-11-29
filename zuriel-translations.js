@@ -92,6 +92,15 @@
     "#zurielTranslationCompare .ztc-import-rights input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#176b4b}" +
     "#zurielTranslationCompare .ztc-import-edition,#zurielTranslationCompare .ztc-load-local-edition{background:#176b4b;color:#fff}" +
     "#zurielTranslationCompare .ztc-load-local-edition{background:#315e91}" +
+    "#zurielTranslationCompare .ztc-parallel-output,#zurielTranslationCompare .ztc-cross-search-output{margin:10px 0;padding:10px;border:1px solid #dce6de;border-radius:12px;background:#f8fbf8;color:#203a31}" +
+    "#zurielTranslationCompare .ztc-parallel-heading{margin:4px 0 10px;color:#176b4b;font:800 15px/1.4 Arial,sans-serif}" +
+    "#zurielTranslationCompare .ztc-parallel-verse,#zurielTranslationCompare .ztc-search-result{margin:8px 0;padding:11px;border:1px solid #e1e9e2;border-radius:10px;background:#fff}" +
+    "#zurielTranslationCompare .ztc-parallel-number{display:block;color:#176b4b;font:800 13px Arial,sans-serif}" +
+    "#zurielTranslationCompare .ztc-parallel-line,#zurielTranslationCompare .ztc-search-line{margin:7px 0;color:#24352a;font:14px/1.6 Georgia,serif;overflow-wrap:anywhere}" +
+    "#zurielTranslationCompare .ztc-parallel-label,#zurielTranslationCompare .ztc-search-reference{color:#315e91;font:800 11px/1.4 Arial,sans-serif}" +
+    "#zurielTranslationCompare .ztc-search-summary{color:#526158;font:700 12px/1.5 Arial,sans-serif}" +
+    "#zurielTranslationCompare select[multiple]{min-height:100px}" +
+
     "#zurielTranslationCompare input[type=file]{max-width:100%}" +
 
     "#zurielTranslationCompare .ztc-passage{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;margin:10px 0;background:#fff;border:1px solid #d9e1dc;border-radius:9px;font:16px/1.75 Georgia,serif;color:#203a31}" +
@@ -440,6 +449,10 @@
       option.selected=v.versionCode==="KJV";
       parallelVersionSelect.appendChild(option);
     });
+    parallelVersionSelect.hidden = installed.length < 2;
+    parallelButton.hidden = installed.length < 2;
+    crossSearchInput.hidden = installed.length === 0;
+    crossSearchButton.hidden = installed.length === 0;
     return installed;
   }
 
