@@ -76,6 +76,10 @@ requireText(workerCore, "meta: { fumsToken }", "Forward only the API.Bible FUMS 
 requireText(workerCore, "required Fair Use Management reporting token", "Withhold API.Bible text when FUMS token is missing");
 requireText(client, "Install a complete Bible edition", "Full-edition offline installer is available");
 requireText(client, "Read installed edition", "Installed full-edition reader is available");
+requireText(client, "Compare this chapter across installed editions", "Parallel offline comparison UI");
+requireText(client, "Search all installed editions", "Cross-translation offline search UI");
+requireText(client, "getChapterTexts", "Parallel chapter queries use the local verse database");
+requireText(client, "searchParallelVerseTexts", "Cross-translation search uses the local verse database");
 requireText(client, "importBibleEdition", "Full-edition import is connected to the normalized study database");
 requireText(client, "Only this most recently viewed chapter is retained for this API.Bible translation", "API.Bible retains only the permitted current chapter");
 requireText(client, "Online provider passages remain subject to their individual publisher permissions", "Online provider offline rights are not assumed");
