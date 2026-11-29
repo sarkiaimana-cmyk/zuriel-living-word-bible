@@ -95,7 +95,7 @@
   panel.id = "zurielTranslationCompare";
   const summary = node("summary", "", "🌐 Compare another Bible translation (online)");
   const note = node("p", "ztc-note",
-    "Offline availability: the complete 66-book KJV is stored on this device. Full 66-book downloads of other translations are not currently available. API.Bible can save only the currently viewed chapter for an authorised translation (refreshed within 14 days); YouVersion, NET Bible and ESV passages are online-only here unless a publisher-approved offline permission is explicitly returned. A version will not be shown as downloadable unless its provider confirms that permission.");
+    "Offline availability: the complete 66-book KJV is stored on this device. Important offline-download limitation: Zuriel does not yet support downloading an entire 66-book edition. The current save action is chapter-only and only for the API.Bible provider under its publisher/cache conditions; this is not a complete-Bible download. YouVersion, NET Bible and ESV passages remain online-only here unless verified publisher permissions explicitly allow offline storage. We will not bulk-download or retain copyrighted text without confirmed permission.");
   const controls = node("div");
   const providerSelect = node("select");
   providerSelect.setAttribute("aria-label", "Choose online Bible translation provider");
