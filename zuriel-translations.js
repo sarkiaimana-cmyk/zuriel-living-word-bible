@@ -547,6 +547,7 @@
       await refreshInstalledEditions();
       await refreshParallelVersions();
       localEditionSelect.value = result.versionCode;
+      readLocalEditionButton.disabled = !currentChapter;
     } catch (error) {
       importProgress.textContent = error.message || "The Bible edition could not be installed.";
     } finally {
@@ -574,6 +575,8 @@
       if (!rows.length) throw new Error("This edition does not contain the selected chapter. No incomplete chapter has been shown.");
       const versions = await window.ZurielStudyDatabase.listVersions();
       const edition = versions.find(function(v){return v.versionCode===code;});
+      selectedVersionLabel = edition && edition.versionName || code;
+      selectedProvider = "local-edition";
       const text = rows.map(function(row){return row.verseNumber + ". " + row.text;}).join("\\n");
       passageHeading.textContent = currentChapter.book + " " + currentChapter.chapter + " — " + (edition && edition.versionName || code) + " (offline)";
       passage.textContent = text;
