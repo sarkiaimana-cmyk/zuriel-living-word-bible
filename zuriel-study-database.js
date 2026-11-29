@@ -249,6 +249,28 @@
       const allowed = Array.isArray(versionCodes) && versionCodes.length ? new Set(versionCodes.map(function (v) { return String(v).toUpperCase(); })) : null;
       return (await getAll("verseTexts")).filter(function (row) { return (!allowed || allowed.has(row.versionCode)) && String(row.text || "").toLocaleLowerCase().includes(term); });
     },
+    getParallelVerseTexts:async function (verseId, versionCodes) {
+      const allowed = new Set((Array.isArray(versionCodes) ? versionCodes : []).map(function (v) { return String(v).toUpperCase(); }));
+      const rows = (await getAll("verseTexts")).filter(function (row) { return row.verseId === String(verseId) && (!allowed.size || allowed.has(row.versionCode)); });
+      const result = {};
+      rows.forEach(function (row) { result[row.versionCode] = row; });
+      return result;
+    },
+    getChapterTexts:async function (bookId, chapter, versionCodes) {
+      const allowed = new Set((Array.isArray(versionCodes) ? versionCodes : []).map(function (v) { return String(v).toUpperCase(); }));
+      return (await getAll("verseTexts")).filter(function (row) {
+        return row.bookId === String(bookId) && Number(row.chapter) === Number(chapter) && (!allowed.size || allowed.has(row.versionCode));
+      }).sort(function (a,b) { return Number(a.verseNumber)-Number(b.verseNumber) || String(a.versionCode).localeCompare(String(b.versionCode)); });
+    },
+    searchParallelVerseTexts:async function (query, versionCodes) {
+      const matches = await api.searchVerseTexts(query, versionCodes);
+      const grouped = new Map();
+      matches.forEach(function (row) {
+        if (!grouped.has(row.verseId)) grouped.set(row.verseId, { verseId:row.verseId, bookId:row.bookId || "", chapter:Number(row.chapter)||0, verseNumber:Number(row.verseNumber)||0, versions:{} });
+        grouped.get(row.verseId).versions[row.versionCode] = row.text;
+      });
+      return Array.from(grouped.values()).sort(function (a,b) { return String(a.bookId).localeCompare(String(b.bookId)) || a.chapter-b.chapter || a.verseNumber-b.verseNumber; });
+    },
     saveLexiconEntry:function (entry) {
       if (!entry || !/^[HG]\d{1,5}$/i.test(String(entry.strongsId || "")) || !entry.lemma || !entry.language) return Promise.reject(new Error("A verified lexicon entry needs a Strong's ID, lemma and language."));
       return put("lexiconEntries", Object.assign({},entry,{ strongsId:String(entry.strongsId).toUpperCase(), verified:entry.verified === true }));
