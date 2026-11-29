@@ -341,7 +341,7 @@
       commitTx.objectStore("bibleVersions").put({
         versionCode:versionCode, versionName:versionName, source:source,
         copyright:copyright, licenseReference:licenseReference,
-        status:"offline-ready", offlineComplete:true, rightsVerified:true,
+        status:"offline-ready", offlineComplete:true, rightsConfirmedByUser:true, rightsVerified:false,
         verseCount:totalVerses, bookCount:66, importedAt:new Date().toISOString()
       });
       await transactionDone(commitTx);
