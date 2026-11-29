@@ -13,6 +13,7 @@ const design = await readFile(new URL("../zuriel-experience-design.js", import.m
 const books = require("../bible-data.js");
 
 assert.doesNotThrow(() => new Function(database), "Study database module must parse.");
+assert.doesNotThrow(() => new Function(translation), "Translation installer and reader module must parse.");
 assert.doesNotThrow(() => new Function(settings), "Settings module must parse.");
 assert.doesNotThrow(() => new Function(design), "Experience design module must parse.");
 assert.equal(books.length, 66, "The canonical book catalogue must contain all 66 books.");
@@ -32,6 +33,8 @@ assert.ok(database.includes('stagingCode'), "The importer must stage and validat
 assert.ok(translation.includes("Install a complete Bible edition"), "Translation controls must expose full-edition installation.");
 assert.ok(translation.includes("Read installed edition"), "Users must be able to read a fully installed edition offline.");
 assert.ok(translation.includes("editionRights.checked"), "Offline installation must require the user's rights confirmation.");
+assert.ok(!translation.includes("does not yet support downloading an entire 66-book edition"), "Do not display the old full-edition limitation.");
+assert.ok(database.includes('index("byReference").getAll(range)'), "Installed chapters must use the chapter index.");
 assert.ok(database.includes('typeof bibleBooks !== "undefined"'), "The browser database must seed from the canonical book index exposed as a global lexical binding.");
 assert.ok(index.includes("importKJVCorpus(data, bibleBooks, bookCodes)"), "The KJV reader must trigger normalized indexing after integrity validation.");
 assert.ok(database.includes('create("bibleBooks"'), "Canonical Bible books must have a dedicated store.");
