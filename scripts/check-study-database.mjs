@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const database = await readFile(new URL("../zuriel-study-database.js", import.meta.url), "utf8");
 const settings = await readFile(new URL("../zuriel-settings.js", import.meta.url), "utf8");
+const study = await readFile(new URL("../zuriel-study.js", import.meta.url), "utf8");
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const packaging = await readFile(new URL("../scripts/prepare-web.mjs", import.meta.url), "utf8");
 const worker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
@@ -15,6 +16,7 @@ const books = require("../bible-data.js");
 assert.doesNotThrow(() => new Function(database), "Study database module must parse.");
 assert.doesNotThrow(() => new Function(translation), "Translation installer and reader module must parse.");
 assert.doesNotThrow(() => new Function(settings), "Settings module must parse.");
+assert.doesNotThrow(() => new Function(study), "Scripture study module must parse.");
 assert.doesNotThrow(() => new Function(design), "Experience design module must parse.");
 assert.equal(books.length, 66, "The canonical book catalogue must contain all 66 books.");
 for (const store of ["bibleVersions","bibleBooks","verseTexts","lexiconEntries","verseWordMappings","studyNotes","highlights","bookmarks","personalPrayers","readingProgress"]) {
@@ -25,6 +27,10 @@ assert.ok(database.includes("getParallelVerseTexts"), "Parallel version lookup A
 assert.ok(database.includes("getChapterTexts"), "Chapter retrieval must support multiple stored editions.");
 assert.ok(database.includes("searchParallelVerseTexts"), "Cross-translation search API is required.");
 assert.ok(database.includes("searchLexiconEntries"), "Lexicon search API is required.");
+assert.ok(study.includes("database.getLexiconEntry(id)"), "Original-language lookup must read previously cached lexicon entries before going online.");
+assert.ok(study.includes("database.saveLexiconEntry({") && study.includes("STEPBible TBESH/TBESG via Free Use Bible API"), "Sourced STEPBible lexicon entries must be persisted for later offline lookup with attribution.");
+assert.ok(study.includes("licenseReference:\"CC BY 4.0"), "Cached lexicon entries must retain the CC BY 4.0 attribution requirement.");
+assert.ok(settings.includes("Sourced lexicon entries cached on device"), "Live database counts must distinguish sourced cached lexicon entries.");
 assert.ok(database.includes("getWordMappings"), "Verified verse-word mapping retrieval is required.");
 assert.ok(database.includes("deleteRecord:async function"), "Personal record deletion must synchronize with the normalized database.");
 assert.ok(database.includes('versionCode:"KJV", versionName:"King James Version"') && database.includes("rightsVerified:true"), "The bundled KJV must be available to the parallel comparison catalogue.");
@@ -66,4 +72,4 @@ assert.ok(/zuriel-bible-offline-v\d+/.test(worker), "Service worker cache versio
 assert.ok(design.includes("#zurielHomeDashboard .home-identity-hero"), "Home must have a distinct editorial hero design.");
 assert.ok(design.includes("#zurielPersonalSpace .zps-tabs"), "Study Space must have its own card-based design.");
 
-console.log("Study database checks passed: 10 stores, compound translation key, 66-book catalogue, guarded lexicon mapping, safe personal-record migration, live Settings overview, and offline app packaging.");
+console.log("Study database checks passed: 10 stores, compound translation key, 66-book catalogue, source-attributed offline lexicon caching, guarded word mapping, safe personal-record migration, live Settings overview, and offline app packaging.");
