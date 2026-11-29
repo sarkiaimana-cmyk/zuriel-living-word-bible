@@ -222,6 +222,28 @@
         #zurielSettingsPanel .color-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
       }
     `;
+    const databaseStyle = document.createElement("style");
+    databaseStyle.id = "zurielStudyDatabaseStyles";
+    databaseStyle.textContent = `
+      #zurielStudyDatabaseOverview { margin-top:18px; padding:16px; border:1px solid #d9e3dc; border-radius:18px; background:#f7faf7; color:#17231d; }
+      #zurielStudyDatabaseOverview .zuriel-db-heading { display:flex; gap:12px; align-items:flex-start; margin-bottom:14px; }
+      #zurielStudyDatabaseOverview .zuriel-db-mark { display:grid; place-items:center; flex:0 0 42px; height:42px; border-radius:13px; background:#dff1e7; color:#176b4b; font-size:23px; }
+      #zurielStudyDatabaseOverview h3 { margin:0 0 5px; color:#17231d; font:800 18px/1.25 Arial,sans-serif; letter-spacing:-.35px; }
+      #zurielStudyDatabaseOverview .zuriel-db-heading p { margin:0; color:#48584e; font:13px/1.55 Arial,sans-serif; }
+      #zurielStudyDatabaseOverview .zuriel-db-summary { padding:11px 12px; border-radius:11px; background:#eaf3ed; color:#164b35; font:700 12px/1.5 Arial,sans-serif; }
+      #zurielStudyDatabaseOverview .zuriel-db-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:11px 0; }
+      #zurielStudyDatabaseOverview .zuriel-db-stat { min-width:0; padding:12px; border:1px solid #e0e7e1; border-radius:12px; background:#fff; }
+      #zurielStudyDatabaseOverview .zuriel-db-stat strong { display:block; color:#17231d; font:800 24px/1.1 Arial,sans-serif; }
+      #zurielStudyDatabaseOverview .zuriel-db-stat span { display:block; margin-top:5px; color:#59665d; font:11px/1.35 Arial,sans-serif; }
+      #zurielStudyDatabaseOverview .zuriel-db-tables { display:grid; gap:0; margin:8px 0 12px; border:1px solid #e1e6e1; border-radius:12px; background:#fff; overflow:hidden; }
+      #zurielStudyDatabaseOverview .zuriel-db-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 11px; border-bottom:1px solid #edf0ed; color:#35443a; font:12px/1.35 Arial,sans-serif; }
+      #zurielStudyDatabaseOverview .zuriel-db-row:last-child { border-bottom:0; }
+      #zurielStudyDatabaseOverview .zuriel-db-row strong { color:#17231d; font-weight:800; font-variant-numeric:tabular-nums; }
+      #zurielStudyDatabaseOverview .zuriel-db-refresh { width:100%; min-height:45px; border:0; border-radius:12px; background:#176b4b; color:#fff; font:700 13px Arial,sans-serif; }
+      #zurielStudyDatabaseOverview .settings-footnote { color:#4d5b52; }
+      @media(max-width:360px){ #zurielStudyDatabaseOverview { padding:12px; } #zurielStudyDatabaseOverview .zuriel-db-stats { gap:6px; } }
+    `;
+    document.head.appendChild(databaseStyle);
     document.head.appendChild(style);
   }
 
@@ -314,10 +336,76 @@
     <p style="font:12px/1.6 Arial,sans-serif;">Publisher rights and notices may change. Zuriel will display the provider-supplied copyright and promotional notices alongside passages when required.</p>
   </details>
       </div>
+      <section class="settings-group zuriel-db-overview" id="zurielStudyDatabaseOverview" aria-labelledby="zurielDbHeading">
+        <div class="zuriel-db-heading"><span class="zuriel-db-mark" aria-hidden="true">✦</span><div><h3 id="zurielDbHeading">Living Word Study Database</h3><p>One organised foundation for Scripture editions, original-language study and your personal walk.</p></div></div>
+        <div class="zuriel-db-summary" id="zurielDbSummary" aria-live="polite">Preparing the local study database…</div>
+        <div class="zuriel-db-stats" id="zurielDbStats"></div>
+        <div class="zuriel-db-tables" id="zurielDbTables"></div>
+        <button type="button" class="zuriel-db-refresh" id="zurielDbRefresh">Refresh live table counts</button>
+        <p class="settings-footnote">Catalogue entries are not downloaded Bible editions. Verse text, full lexicon records and verse-word links are counted only when their actual data is present. Existing notes and prayers are preserved during migration.</p>
+      </section>
       <button type="button" class="settings-reset" id="zurielResetSettings">Restore recommended settings</button>
     `;
     main.appendChild(panel);
     return panel;
+  }
+
+  async function refreshDatabaseOverview() {
+    const summary = document.getElementById("zurielDbSummary");
+    const stats = document.getElementById("zurielDbStats");
+    const tables = document.getElementById("zurielDbTables");
+    if (!summary || !stats || !tables) return;
+    if (!window.ZurielStudyDatabase) {
+      summary.textContent = "Study database module is not available in this build.";
+      return;
+    }
+    summary.textContent = "Reading live counts from this device…";
+    try {
+      const overview = await window.ZurielStudyDatabase.getOverview();
+      const counts = overview.counts || {};
+      const catalogue = await window.ZurielStudyDatabase.listVersions();
+      const readyVersions = catalogue.filter(function (item) { return item.offlineComplete === true; }).length;
+      stats.replaceChildren();
+      [
+        [overview.bookCount, "Canonical Bible books"],
+        [catalogue.length, "Translation catalogue entries"],
+        [counts.verseTexts || 0, "Stored verse texts"],
+        [counts.lexiconEntries || 0, "Lexicon records"]
+      ].forEach(function (item) {
+        const tile = document.createElement("div");
+        tile.className = "zuriel-db-stat";
+        const number = document.createElement("strong");
+        number.textContent = String(item[0]);
+        const label = document.createElement("span");
+        label.textContent = item[1];
+        tile.append(number, label);
+        stats.appendChild(tile);
+      });
+      tables.replaceChildren();
+      const labels = {
+        bibleVersions:"Bible text versions", bibleBooks:"Canonical books",
+        verseTexts:"Multi-version verse texts", lexiconEntries:"Hebrew / Greek lexicon entries",
+        verseWordMappings:"Verse-to-word mappings", studyNotes:"Personal study notes",
+        highlights:"Verse highlights", bookmarks:"Bookmarks", personalPrayers:"Personal prayers",
+        readingProgress:"Reading progress records"
+      };
+      Object.keys(labels).forEach(function (name) {
+        const row = document.createElement("div");
+        row.className = "zuriel-db-row";
+        const label = document.createElement("span");
+        label.textContent = labels[name];
+        const value = document.createElement("strong");
+        value.textContent = String(counts[name] || 0);
+        row.append(label, value);
+        tables.appendChild(row);
+      });
+      const status = readyVersions ? "KJV is the only edition currently marked as fully offline-ready." : "No complete offline edition is currently marked ready.";
+      summary.textContent = "Schema v" + overview.schemaVersion + " · " + overview.tableCount + " live tables · " + readyVersions + " fully offline-ready edition. " + status;
+    } catch (error) {
+      summary.textContent = "Database could not be read: " + (error && error.message ? error.message : "Unknown error.");
+      stats.replaceChildren();
+      tables.replaceChildren();
+    }
   }
 
   function syncControls(panel) {
