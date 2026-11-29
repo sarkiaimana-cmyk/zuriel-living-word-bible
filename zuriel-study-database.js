@@ -464,6 +464,15 @@
     saveHighlight:function (item) { return put("highlights",Object.assign({id:makeId("highlight"),createdAt:new Date().toISOString()},item || {})); },
     saveBookmark:function (item) { return put("bookmarks",Object.assign({id:makeId("bookmark"),createdAt:new Date().toISOString()},item || {})); },
     savePrayer:function (item) { return put("personalPrayers",Object.assign({id:makeId("prayer"),createdAt:new Date().toISOString()},item || {})); },
+    deleteRecord:async function (storeName,id) {
+      if (!["studyNotes","highlights","bookmarks","personalPrayers","readingProgress","lexiconEntries","verseWordMappings"].includes(storeName)) throw new Error("Unsupported study table.");
+      const database = await ready();
+      const tx = database.transaction(storeName,"readwrite");
+      tx.objectStore(storeName).delete(String(id));
+      await transactionDone(tx);
+      notify();
+      return true;
+    },
     saveReadingProgress:async function (item) {
       const row = Object.assign({id:"current"},item || {},{updatedAt:new Date().toISOString()});
       const db = await ready();
