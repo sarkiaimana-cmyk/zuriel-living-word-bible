@@ -1931,15 +1931,19 @@
           if (!window.ZurielLibrary.openGloryVerse(verse.reference, scriptureText, "KJV", faithResponse || {}, { preserveNavigation: true })) {
             throw new Error("The open-book image renderer could not be prepared.");
           }
-          const downloadButton = document.querySelector("#zgsDownloadImage");
+          const nativeGallery = window.ZurielMedia &&
+            typeof window.ZurielMedia.isAvailable === "function" && window.ZurielMedia.isAvailable();
+          const exportButton = document.querySelector(nativeGallery ? "#zgsSaveImage" : "#zgsDownloadImage");
           const studioStatus = document.querySelector("#zgsStatus");
-          if (!downloadButton || !studioStatus) throw new Error("The PNG download action is not available.");
-          const previousStatus = studioStatus.textContent;
+          if (!exportButton || !studioStatus) throw new Error("The PNG save action is not available.");
           const pending = new Promise((resolve, reject) => {
             let settled = false, timeout;
             const observer = new MutationObserver(() => {
               const message = String(studioStatus.textContent || "").trim();
-              if (/saved to your Downloads folder/i.test(message)) finish(resolve, message);
+              if (nativeGallery
+                ? /^Saved to your phone's Gallery in the /.test(message)
+                : /saved to your Downloads folder/i.test(message)) finish(resolve, message);
+              else if (/could not|unable|not available|error/i.test(message)) finish(reject, new Error(message));
             });
             const finish = (fn, value) => {
               if (settled) return;
@@ -1949,12 +1953,15 @@
               fn(value);
             };
             observer.observe(studioStatus, {childList:true,subtree:true,characterData:true});
-            timeout = setTimeout(() => finish(reject,new Error("Download was not confirmed. Please use Download image in the Studio.")),30000);
+            timeout = setTimeout(() => finish(reject,new Error("The phone did not confirm the image save. Please try again.")),30000);
+            exportButton.click();
           });
-          downloadButton.click();
           const message = await pending;
-          if (!/saved to your Downloads folder/i.test(message)) throw new Error(message);
-          if (status) status.textContent = "Your open-book card PNG was sent to your device Downloads.";
+          if (nativeGallery && !/^Saved to your phone's Gallery in the /.test(message)) throw new Error(message);
+          if (!nativeGallery && !/saved to your Downloads folder/i.test(message)) throw new Error(message);
+          if (status) status.textContent = nativeGallery
+            ? "Your open-book card has been saved to your phone Gallery."
+            : "Your open-book card PNG was sent to your device Downloads.";
         } catch (error) {
           if (status) status.textContent = error.message || "The open-book card could not be downloaded.";
         } finally {
