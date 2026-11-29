@@ -342,7 +342,7 @@
     <p style="line-height:1.65;">These acknowledgements identify translation rights holders and are not themselves permission to reproduce or redistribute copyrighted text. Version availability, quotation, comparison, and downloads depend on the actual licences granted to Zuriel and the user, and the copyright notice returned with each passage must be retained.</p>
     <p style="font:12px/1.6 Arial,sans-serif;">Publisher rights and notices may change. Zuriel will display the provider-supplied copyright and promotional notices alongside passages when required.</p>
     <h3 style="color:#e6c77b;">Original-language study data</h3>
-    <p style="line-height:1.65;">The current curated Hebrew and Greek Strong's study index contains a limited set of reference entries with individual source links. It is not the complete Strong's dictionary or a complete interlinear Bible. Zuriel keeps original-word mappings separate and will only treat a mapping as verified when its source lexicon entry and exact verse-word alignment have been verified. The app does not infer Hebrew or Greek from an English word.</p>
+    <p style="line-height:1.65;">The curated Hebrew and Greek Strong's Strong's study index is limited. When an original-language entry is opened online, Zuriel also saves the STEPBible brief lexicon entry on this device for later offline lookup. The cache grows as entries are consulted; it is not a complete preloaded Strong's dictionary or a complete interlinear Bible. Zuriel keeps original-word mappings separate and will only treat a mapping as verified when its source lexicon entry and exact verse-word alignment have been verified. The app does not infer Hebrew or Greek from an English word.</p>
     <p style="font:12px/1.6 Arial,sans-serif;">The database also records the source and licence reference supplied with any imported study dataset. A source label or user-uploaded licence statement is not independent proof of rights or scholarly accuracy.</p>
   </details>
       </div>
@@ -357,7 +357,7 @@
             <article><strong>BibleVersions</strong><span>Primary key: versionCode</span><small>Edition name, source, rights and download state.</small></article>
             <article><strong>BibleBooks</strong><span>Primary key: bookId</span><small>Canonical order, testament and chapter count.</small></article>
             <article><strong>VerseTexts</strong><span>Composite key: verseId + versionCode</span><small>One verse can hold parallel text rows for multiple editions.</small></article>
-            <article><strong>LexiconEntries</strong><span>Primary key: strongsId</span><small>Curated lemma lookup records with source and verification state; not a full lexicon.</small></article>
+            <article><strong>LexiconEntries</strong><span>Primary key: strongsId</span><small>STEPBible lemma and sense records cached after lookup; not a complete preloaded lexicon.</small></article>
             <article><strong>VerseWordMappings</strong><span>Primary key: mappingId</span><small>Exact verse, edition, word position and verified Strong’s entry.</small></article>
             <article><strong>StudyNotes</strong><span>Primary key: id</span><small>Personal observations, study notes and application.</small></article>
             <article><strong>Highlights</strong><span>Primary key: id</span><small>Verse and word highlight colours.</small></article>
@@ -409,7 +409,7 @@
       tables.replaceChildren();
       const labels = {
         bibleVersions:"Bible text versions", bibleBooks:"Canonical books",
-        verseTexts:"Multi-version verse texts", lexiconEntries:"Curated Hebrew / Greek index records",
+        verseTexts:"Multi-version verse texts", lexiconEntries:"Sourced Hebrew / Greek lexicon entries cached",
         verseWordMappings:"Verse-to-word mappings", studyNotes:"Personal study notes",
         highlights:"Verse highlights", bookmarks:"Bookmarks", personalPrayers:"Personal prayers",
         readingProgress:"Reading progress records"
