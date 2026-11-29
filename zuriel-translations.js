@@ -99,7 +99,9 @@
     "#zurielTranslationCompare .ztc-parallel-line,#zurielTranslationCompare .ztc-search-line{margin:7px 0;color:#24352a;font:14px/1.6 Georgia,serif;overflow-wrap:anywhere}" +
     "#zurielTranslationCompare .ztc-parallel-label,#zurielTranslationCompare .ztc-search-reference{color:#315e91;font:800 11px/1.4 Arial,sans-serif}" +
     "#zurielTranslationCompare .ztc-search-summary{color:#526158;font:700 12px/1.5 Arial,sans-serif}" +
-    "#zurielTranslationCompare select[multiple]{min-height:100px}" +
+    "#zurielTranslationCompare .ztc-parallel-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}" +
+    "#zurielTranslationCompare .ztc-parallel-choice{display:flex;align-items:center;gap:7px;min-width:0;min-height:42px;padding:8px;border:1px solid #dce6de;border-radius:9px;background:#fff;color:#203a31;font:700 12px/1.4 Arial,sans-serif;overflow-wrap:anywhere}" +
+    "#zurielTranslationCompare .ztc-parallel-choice input{width:19px;height:19px;flex:0 0 19px;margin:0;accent-color:#176b4b}" +
 
     "#zurielTranslationCompare input[type=file]{max-width:100%}" +
 
@@ -175,10 +177,9 @@
   const readLocalEditionButton = node("button", "ztc-load-local-edition", "Read installed edition");
   readLocalEditionButton.type = "button";
   readLocalEditionButton.disabled = true;
-  const parallelVersionSelect = node("select");
-  parallelVersionSelect.multiple = true;
-  parallelVersionSelect.size = 3;
-  parallelVersionSelect.setAttribute("aria-label", "Choose installed editions for parallel comparison");
+  const parallelVersionSelect = node("div","ztc-parallel-choices","");
+  parallelVersionSelect.setAttribute("role","group");
+  parallelVersionSelect.setAttribute("aria-label","Choose installed editions for parallel comparison");
   const parallelButton = node("button","ztc-parallel-button","Compare this chapter across installed editions");
   parallelButton.type = "button";
   const parallelOutput = node("div","ztc-parallel-output","");
@@ -444,10 +445,13 @@
     const installed = await installedVersionOptions();
     parallelVersionSelect.replaceChildren();
     installed.forEach(function(v){
-      const option=node("option","",String(v.versionCode)+" — "+String(v.versionName||v.versionCode));
-      option.value=v.versionCode;
-      option.selected=v.versionCode==="KJV";
-      parallelVersionSelect.appendChild(option);
+      const label=node("label","ztc-parallel-choice","");
+      const checkbox=node("input");
+      checkbox.type="checkbox";
+      checkbox.value=v.versionCode;
+      checkbox.checked=v.versionCode==="KJV";
+      label.append(checkbox,document.createTextNode(" "+String(v.versionCode)+" — "+String(v.versionName||v.versionCode)));
+      parallelVersionSelect.appendChild(label);
     });
     parallelVersionSelect.hidden = installed.length < 2;
     parallelButton.hidden = installed.length < 2;
@@ -457,7 +461,7 @@
   }
 
   function selectedParallelCodes() {
-    return Array.from(parallelVersionSelect.options).filter(function(o){return o.selected;}).map(function(o){return o.value;});
+    return Array.from(parallelVersionSelect.querySelectorAll("input[type=checkbox]:checked")).map(function(o){return o.value;});
   }
 
   async function compareInstalledChapter() {
