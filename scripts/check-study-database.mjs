@@ -32,6 +32,10 @@ assert.ok(database.includes('edition.books.length !== 66'), "The importer must r
 assert.ok(database.includes('stagingCode'), "The importer must stage and validate a complete edition before activation.");
 assert.ok(translation.includes("Install a complete Bible edition"), "Translation controls must expose full-edition installation.");
 assert.ok(translation.includes("Read installed edition"), "Users must be able to read a fully installed edition offline.");
+assert.ok(translation.includes("Compare this chapter across installed editions"), "Parallel comparison must be available for installed editions.");
+assert.ok(translation.includes("Search all installed editions"), "Cross-translation offline search must be available.");
+assert.ok(translation.includes("getChapterTexts"), "Parallel comparison must query the normalized verse database.");
+assert.ok(translation.includes("searchParallelVerseTexts"), "Cross-translation search must query normalized verse records.");
 assert.ok(translation.includes("editionRights.checked"), "Offline installation must require the user's rights confirmation.");
 assert.ok(!translation.includes("does not yet support downloading an entire 66-book edition"), "Do not display the old full-edition limitation.");
 assert.ok(database.includes('index("byReference").getAll(range)'), "Installed chapters must use the chapter index.");
