@@ -454,6 +454,23 @@
       return put("lexiconEntries", Object.assign({},entry,{ strongsId:String(entry.strongsId).toUpperCase(), verified:entry.verified === true }));
     },
     getLexiconEntry:async function (id) { return (await getAll("lexiconEntries")).find(function (row) { return row.strongsId === String(id).toUpperCase(); }) || null; },
+    searchLexiconEntries:async function (query, language, limit) {
+      const term=String(query || "").trim().toLocaleLowerCase();
+      if(!term)return [];
+      const lang=String(language || "").toLowerCase();
+      const max=Math.max(1,Math.min(100,Number(limit)||30));
+      return (await getAll("lexiconEntries")).filter(function(row){
+        return (!lang || String(row.language||"").toLowerCase()===lang) &&
+          [row.strongsId,row.lemma,row.transliteration,row.studyLabel,row.definition,row.gloss]
+            .some(function(value){return String(value||"").toLocaleLowerCase().includes(term);});
+      }).sort(function(a,b){return String(a.strongsId).localeCompare(String(b.strongsId));}).slice(0,max);
+    },
+    getWordMappings:async function (verseId, versionCode) {
+      const code=String(versionCode||"").toUpperCase();
+      return (await getAll("verseWordMappings")).filter(function(row){
+        return row.verseId===String(verseId) && (!code || row.versionCode===code);
+      }).sort(function(a,b){return Number(a.wordPosition)-Number(b.wordPosition);});
+    },
     importCuratedLexiconIndex:importCuratedLexiconIndex,
     saveWordMapping:async function (mapping) {
       if (!mapping || !mapping.verseId || !mapping.versionCode || !mapping.strongsId || !Number.isInteger(Number(mapping.wordPosition))) throw new Error("A verse-word mapping requires a verse, version, Strong's ID and word position.");
