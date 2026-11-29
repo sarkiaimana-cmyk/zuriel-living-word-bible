@@ -256,6 +256,109 @@
     return { imported:true, verseCount:expected };
   }
 
+  async function importBibleEdition(edition, onProgress) {
+    const canonical = bookRows();
+    if (!edition || edition.schema !== "zuriel-bible-edition-v1") throw new Error("This is not a supported Zuriel Bible edition file.");
+    const versionCode = String(edition.versionCode || "").trim().toUpperCase();
+    if (!/^[A-Z0-9]{2,8}$/.test(versionCode) || versionCode === "KJV") throw new Error("Choose a valid translation code; the built-in KJV cannot be overwritten.");
+    if (edition.offlineStorageAllowed !== true || edition.rightsConfirmed !== true) throw new Error("Offline installation requires the edition provider's permission and your confirmation that this file may be stored on this device.");
+    const versionName = String(edition.versionName || "").trim();
+    const copyright = String(edition.copyright || "").trim();
+    const source = String(edition.source || "").trim();
+    const licenseReference = String(edition.licenseReference || "").trim();
+    if (!versionName || !copyright || !source || !licenseReference) throw new Error("The edition must include its name, copyright, source and licence reference.");
+    if (!Array.isArray(edition.books) || edition.books.length !== 66) throw new Error("A complete edition must contain all 66 Bible books.");
+    let totalVerses = 0;
+    const normalized = [];
+    for (let i = 0; i < canonical.length; i += 1) {
+      const expected = canonical[i];
+      const input = edition.books[i];
+      if (!input || String(input.name || "").trim().toLowerCase() !== expected.bookName.toLowerCase()) {
+        throw new Error("Book " + (i + 1) + " must be " + expected.bookName + " in canonical Bible order.");
+      }
+      if (!Array.isArray(input.chapters) || input.chapters.length !== expected.chapterCount) {
+        throw new Error(expected.bookName + " must contain all " + expected.chapterCount + " chapters.");
+      }
+      const chapters = [];
+      for (let chapter = 0; chapter < input.chapters.length; chapter += 1) {
+        const verses = input.chapters[chapter];
+        if (!Array.isArray(verses) || !verses.length || verses.some(function (v) { return typeof v !== "string" || !v.trim(); })) {
+          throw new Error(expected.bookName + " chapter " + (chapter + 1) + " contains missing or invalid verse text.");
+        }
+        totalVerses += verses.length;
+        chapters.push(verses);
+      }
+      normalized.push({ bookId:expected.bookId, bookName:expected.bookName, chapters:chapters });
+    }
+    if (totalVerses < 20000) throw new Error("The edition contains too few verses to be accepted as a complete Bible.");
+    const db = await ready();
+    const stagingCode = versionCode + "__STAGING";
+    let batch = [];
+    let written = 0;
+    async function flush() {
+      if (!batch.length) return;
+      const tx = db.transaction("verseTexts","readwrite");
+      const store = tx.objectStore("verseTexts");
+      batch.forEach(function (row) { store.put(row); });
+      await transactionDone(tx);
+      written += batch.length;
+      batch = [];
+      if (typeof onProgress === "function") onProgress(written,totalVerses);
+    }
+    try {
+      for (let b = 0; b < normalized.length; b += 1) {
+        const book = normalized[b];
+        for (let ch = 0; ch < book.chapters.length; ch += 1) {
+          const verses = book.chapters[ch];
+          for (let v = 0; v < verses.length; v += 1) {
+            batch.push({ verseId:book.bookId + "." + (ch + 1) + "." + (v + 1), versionCode:stagingCode, bookId:book.bookId, bookName:book.bookName, chapter:ch + 1, verseNumber:v + 1, text:verses[v], source:source, copyright:copyright, licenseReference:licenseReference, rightsVerified:true });
+            if (batch.length >= 500) await flush();
+          }
+        }
+      }
+      await flush();
+      const readTx = db.transaction("verseTexts","readonly");
+      const staged = await requestResult(readTx.objectStore("verseTexts").index("byVersion").getAll(stagingCode));
+      await transactionDone(readTx);
+      if (staged.length !== totalVerses) throw new Error("The staged edition did not pass its full verse-count check.");
+      const commitTx = db.transaction(["verseTexts","bibleVersions"],"readwrite");
+      const store = commitTx.objectStore("verseTexts");
+      const oldCursor = store.index("byVersion").openCursor(versionCode);
+      oldCursor.onsuccess = function (event) {
+        const cursor = event.target.result;
+        if (cursor) { cursor.delete(); cursor.continue(); }
+      };
+      const stageCursor = store.index("byVersion").openCursor(stagingCode);
+      stageCursor.onsuccess = function (event) {
+        const cursor = event.target.result;
+        if (cursor) {
+          const row = Object.assign({},cursor.value,{versionCode:versionCode});
+          store.put(row);
+          cursor.delete();
+          cursor.continue();
+        }
+      };
+      commitTx.objectStore("bibleVersions").put({
+        versionCode:versionCode, versionName:versionName, source:source,
+        copyright:copyright, licenseReference:licenseReference,
+        status:"offline-ready", offlineComplete:true, rightsVerified:true,
+        verseCount:totalVerses, bookCount:66, importedAt:new Date().toISOString()
+      });
+      await transactionDone(commitTx);
+      notify();
+      return { versionCode:versionCode, versionName:versionName, bookCount:66, verseCount:totalVerses, offlineComplete:true };
+    } catch (error) {
+      try {
+        const cleanup = db.transaction("verseTexts","readwrite");
+        const store = cleanup.objectStore("verseTexts");
+        const cursor = store.index("byVersion").openCursor(stagingCode);
+        cursor.onsuccess = function (event) { const item = event.target.result; if (item) { item.delete(); item.continue(); } };
+        await transactionDone(cleanup);
+      } catch (_) {}
+      throw error;
+    }
+  }
+
   async function ready() {
     if (!initPromise) initPromise = openDatabase().then(async function (db) {
       await seedAndMigrate(db);
@@ -294,6 +397,7 @@
     },
     listVersions:getAll.bind(null,"bibleVersions"),
     importKJVCorpus:importKJVCorpus,
+    importBibleEdition:importBibleEdition,
     listBooks:getAll.bind(null,"bibleBooks"),
     saveVerseText:function (row) {
       if (!row || !row.verseId || !row.versionCode || typeof row.text !== "string") return Promise.reject(new Error("Verse text needs verseId, versionCode and text."));
@@ -320,6 +424,14 @@
       const result = {};
       rows.filter(Boolean).forEach(function (row) { result[row.versionCode] = row; });
       return result;
+    },
+    getOfflineEditionChapter:async function (bookId, chapter, versionCode) {
+      const db = await ready();
+      const tx = db.transaction("verseTexts","readonly");
+      const range = IDBKeyRange.bound([String(bookId),Number(chapter),0,String(versionCode).toUpperCase()],[String(bookId),Number(chapter),Number.MAX_SAFE_INTEGER,String(versionCode).toUpperCase()]);
+      const rows = await requestResult(tx.objectStore("verseTexts").index("byReference").getAll());
+      await transactionDone(tx);
+      return rows.filter(function (row) { return row.bookId === String(bookId) && Number(row.chapter) === Number(chapter) && row.versionCode === String(versionCode).toUpperCase(); }).sort(function(a,b){return a.verseNumber-b.verseNumber;});
     },
     getChapterTexts:async function (bookId, chapter, versionCodes) {
       const allowed = new Set((Array.isArray(versionCodes) ? versionCodes : []).map(function (v) { return String(v).toUpperCase(); }));
