@@ -552,6 +552,28 @@
     #zurielPersonalSpace :is(h1,h2,h3,h4,p,li,label,summary,span,strong) { color:#172b43 !important; }
     #zurielPersonalSpace :is(article,section,.card,.study-card,.study-section) { background:#fff !important;color:#172b43 !important;border-color:#d9e2ec !important; }
     @media(max-width:420px) { #zurielGridNavigator .zgn-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; } }
+
+
+    /* Mobile search layout: prevent long queries/results from widening the reader. */
+    #bibleReader :is(input[type="search"],input[type="text"],textarea,select),
+    #zurielStudyPanel :is(input[type="search"],input[type="text"],textarea,select),
+    #zurielLibrary :is(input[type="search"],input[type="text"],textarea,select),
+    #zurielPersonalSpace :is(input[type="search"],input[type="text"],textarea,select) {
+      box-sizing:border-box !important; width:100% !important; max-width:100% !important;
+      min-width:0 !important; overflow-wrap:anywhere !important;
+    }
+    #bibleReader :is(.search-results,.search-result,.result-item,[class*="search-result"]),
+    #zurielStudyPanel :is(.search-results,.search-result,.result-item,[class*="search-result"]),
+    #zurielLibrary :is(.search-results,.search-result,.result-item,[class*="search-result"]) {
+      box-sizing:border-box !important; width:100% !important; max-width:100% !important;
+      min-width:0 !important; overflow-wrap:anywhere !important; word-break:normal !important;
+    }
+    #bibleReader :is(p,li,pre,span),#zurielStudyPanel :is(p,li,pre,span),
+    #zurielLibrary :is(p,li,pre,span) { max-width:100%; overflow-wrap:anywhere; }
+    @media(max-width:480px) {
+      #bibleReader,#zurielStudyPanel,#zurielLibrary { overflow-x:hidden !important; }
+      #bibleReader :is(input,textarea,select) { font-size:16px !important; }
+    }
   `;
   document.head.appendChild(css);
 
