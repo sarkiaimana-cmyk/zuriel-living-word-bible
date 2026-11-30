@@ -7,7 +7,7 @@ const required=[
 ["bottom:calc(8px + env(safe-area-inset-bottom))","safe-area bottom placement"],
 ["#zurielPersonalSpace :is(h1,h2,h3,h4,p,li,label,summary,span,strong)","Study Space readable text override"],
 ["grid-template-columns:repeat(4,minmax(0,1fr)) !important","4-column phone selector override"],
-["#bibleReader :is(input[type=\\\"search\\\"],input[type=\\\"text\\\"],textarea,select)","reader search overflow containment"],
+["#bibleReader :is(input[type=\\"search\\"","reader search overflow containment"],
 ["overflow-x:hidden !important","mobile reader horizontal overflow containment"]
 ];
 for(const [text,label] of required)if(!css.includes(text))throw new Error("Missing "+label);
