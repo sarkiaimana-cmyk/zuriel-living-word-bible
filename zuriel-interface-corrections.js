@@ -552,7 +552,6 @@
     #zurielPersonalSpace :is(h1,h2,h3,h4,p,li,label,summary,span,strong) { color:#172b43 !important; }
     #zurielPersonalSpace :is(article,section,.card,.study-card,.study-section) { background:#fff !important;color:#172b43 !important;border-color:#d9e2ec !important; }
     @media(max-width:420px) { #zurielGridNavigator .zgn-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; } }
-  `;
 
 
     /* Mobile search layout: prevent long queries/results from widening the reader. */
@@ -575,6 +574,7 @@
       #bibleReader,#zurielStudyPanel,#zurielLibrary { overflow-x:hidden !important; }
       #bibleReader :is(input,textarea,select) { font-size:16px !important; }
     }
+  `;
   document.head.appendChild(css);
 
   function placeTranslationPanel() {
