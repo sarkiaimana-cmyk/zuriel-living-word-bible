@@ -548,9 +548,13 @@
       const edition = JSON.parse(await file.text());
       edition.rightsConfirmed = true;
       const result = await window.ZurielStudyDatabase.importBibleEdition(edition,function(done,total) {
-        importProgress.textContent = "Installing " + resultLabel(edition) + ": " + done.toLocaleString() + " of " + total.toLocaleString() + " verses indexed…";
+        // The importer reports progress before its promise resolves. Do not
+        // read `result` inside this callback: it is still in its temporal
+        // dead zone until importBibleEdition finishes.
+        importProgress.textContent = "Installing " + resultLabel(edition) + ": " + Number(done || 0).toLocaleString() + " of " + Number(total || 0).toLocaleString() + " verses indexed…";
       });
-      importProgress.textContent = result.versionName + " is installed for offline reading: all 66 books and " + result.verseCount.toLocaleString() + " verses verified.";
+      const installedName = result.versionName || resultLabel(edition);
+      importProgress.textContent = installedName + " is installed for offline reading: all 66 books and " + Number(result.verseCount || 0).toLocaleString() + " verses verified.";
       await refreshInstalledEditions();
       await refreshParallelVersions();
       localEditionSelect.value = result.versionCode;
