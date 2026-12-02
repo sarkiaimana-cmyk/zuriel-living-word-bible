@@ -48,3 +48,8 @@ The curated Strong's lookup index is not a complete lexicon. Zuriel does not cla
 ## Privacy and personal records
 
 Personal study records are stored on the device. Database migration preserves the existing local records; it does not clear the original local storage.
+
+
+## Unified Master Bible Database
+
+The unified database foundation, schema, canonical book catalogue, topic seeds, and import/quality requirements are maintained in [`master-bible-database/`](./master-bible-database/). The existing bundled KJV JSON remains unchanged and is the Scripture source for this project. The database folder documents which reference collections still require verified, licence-cleared imports; it is not yet a fully populated reference library.
