@@ -1,0 +1,28 @@
+name: Build Zuriel Master Bible Database
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "master-bible-database/**"
+      - "kjv.72bec70fcd.json"
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build and validate offline database
+        run: python master-bible-database/build_master_database.py
+      - name: Publish one ZIP package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zuriel-Master-Bible-Database
+          path: Zuriel-Master-Bible-Database.zip
+          if-no-files-found: error
+          retention-days: 90
