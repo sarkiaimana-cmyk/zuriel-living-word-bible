@@ -1,0 +1,28 @@
+{
+  "database": "Zuriel Master Bible Database",
+  "report_version": "1.0.0",
+  "checked_on": "2026-12-02",
+  "source": {
+    "path": "/kjv.72bec70fcd.json",
+    "blob_sha": "7de2756a231cbbce88fd9d2e38d91d533d519cef",
+    "format": "JSON: book abbreviation -> chapters -> verse strings"
+  },
+  "validation": {
+    "books": 66,
+    "chapters": 1189,
+    "verses": 31102,
+    "old_testament_books": 39,
+    "new_testament_books": 27,
+    "book_keys": "GEN through REV; canonical 66-book sequence",
+    "result": "PASS"
+  },
+  "important_scope_note": "The exact KJV corpus is verified in the repository source file. It has not yet been transformed into the unified offline SQLite database. Lexicons, reference works, knowledge records, 450 topical studies, faith resources, and offline database tests remain separate unfinished work. Do not mark the master database complete until those collections are imported and tested.",
+  "next_imports": [
+    "Hebrew, Greek and Aramaic lexicons with provenance and Strong's identifiers",
+    "Bible dictionaries, encyclopedias, concordance and cross-reference datasets",
+    "People, places, events, historical timelines and geography",
+    "450 topical studies with verse references and context notes",
+    "Prayers, declarations, affirmations, reflections and study guides",
+    "SQLite import, indexes, full-text search and offline integrity tests"
+  ]
+}
